@@ -1,0 +1,2564 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>¡Feliz Navidad! · ZCEIN Escena Mágica 3D</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Fuentes elegantes y navideñas -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Great+Vibes&family=Inter:wght@300;400;500;600;700&family=Lora:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+
+    <!-- Three.js r128 y OrbitControls -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+    <style>
+        :root {
+            /* Paleta navideña inspirada en la marca ZCEIN y sus patrones */
+            --zcein-deep: #04111b;
+            --zcein-teal: #0b2c3d;
+            --zcein-cyan: #22d3ee;
+            --zcein-royal: #3b82f6;
+            --zcein-gold: #f5b935;
+            --zcein-gold-soft: #fde68a;
+            --zcein-crimson: #9f1239;
+            --zcein-crimson-dark: #6b0f26;
+
+            /* Patrón ornamental SVG inspirado en las volutas de patrones-12.png */
+            --zcein-filigree-svg: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cg fill='none' stroke='%23d4a017' stroke-opacity='0.22' stroke-width='1.3'%3E%3Cpath d='M60 8 C75 22, 98 22, 112 8 C98 22, 98 45, 112 60 C98 75, 98 98, 112 112 C98 98, 75 98, 60 112 C45 98, 22 98, 8 112 C22 98, 22 75, 8 60 C22 45, 22 22, 8 8 C22 22, 45 22, 60 8 Z'/%3E%3Cpath d='M60 22 C74 36, 84 46, 98 60 C84 74, 74 84, 60 98 C46 84, 36 74, 22 60 C36 46, 46 36, 60 22 Z' stroke='%233b82f6' stroke-opacity='0.18'/%3E%3Cpath d='M60 35 C68 45, 75 52, 85 60 C75 68, 68 75, 60 85 C52 75, 45 68, 35 60 C45 52, 52 45, 60 35 Z' stroke='%239f1239' stroke-opacity='0.18'/%3E%3Ccircle cx='60' cy='60' r='8' stroke='%23eab308' stroke-opacity='0.25'/%3E%3Ccircle cx='0' cy='0' r='12' stroke='%2322d3ee' stroke-opacity='0.14'/%3E%3Ccircle cx='120' cy='0' r='12' stroke='%2322d3ee' stroke-opacity='0.14'/%3E%3Ccircle cx='0' cy='120' r='12' stroke='%2322d3ee' stroke-opacity='0.14'/%3E%3Ccircle cx='120' cy='120' r='12' stroke='%2322d3ee' stroke-opacity='0.14'/%3E%3C/g%3E%3C/svg%3E");
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: var(--zcein-deep);
+            font-family: 'Inter', sans-serif;
+            user-select: none;
+        }
+
+        #canvas-container {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 1;
+            cursor: grab;
+        }
+
+        #canvas-container:active {
+            cursor: grabbing;
+        }
+
+        /* Animación sutil para iconos copo de nieve */
+        .flake-icon {
+            display: inline-block;
+            flex-shrink: 0;
+            transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), filter 0.3s ease;
+        }
+
+        button:hover .flake-icon,
+        a:hover .flake-icon {
+            transform: rotate(60deg) scale(1.1);
+            filter: drop-shadow(0 0 8px rgba(34, 211, 238, 0.85));
+        }
+
+        .flake-spin-slow {
+            animation: slowSpin 16s linear infinite;
+        }
+
+        @keyframes slowSpin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        /* Insignia de Marca Personal ZCEIN */
+        .brand-badge {
+            background: linear-gradient(135deg, rgba(6, 26, 40, 0.84) 0%, rgba(12, 39, 58, 0.72) 100%);
+            border: 1px solid rgba(245, 185, 53, 0.42);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45), inset 0 0 18px rgba(34, 211, 238, 0.12);
+            backdrop-filter: blur(12px);
+        }
+
+        .brand-wordmark {
+            font-family: 'Cinzel Decorative', serif;
+            letter-spacing: 0.24em;
+            background: linear-gradient(180deg, #fffbeb 0%, #f5b935 55%, #d97706 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        /* Botones cristalinos superiores */
+        .zcein-pill-btn {
+            background: linear-gradient(135deg, rgba(8, 28, 44, 0.82) 0%, rgba(16, 42, 66, 0.78) 100%);
+            border: 1px solid rgba(245, 185, 53, 0.38);
+            color: #fef3c7;
+            backdrop-filter: blur(12px);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4), inset 0 0 12px rgba(34, 211, 238, 0.08);
+            transition: all 0.28s ease;
+        }
+
+        .zcein-pill-btn:hover {
+            border-color: rgba(34, 211, 238, 0.7);
+            background: linear-gradient(135deg, rgba(12, 42, 66, 0.92) 0%, rgba(22, 58, 86, 0.9) 100%);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5), 0 0 16px rgba(34, 211, 238, 0.28);
+        }
+
+        /* Título Épico */
+        .epic-title-wrapper {
+            position: fixed;
+            top: 4.35rem;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 18;
+            pointer-events: none;
+            text-align: center;
+            width: min(96vw, 860px);
+            max-width: 860px;
+            overflow: visible;
+            padding: 0.15rem 0.65rem 0.35rem;
+        }
+
+        @media (min-width: 768px) {
+            .epic-title-wrapper {
+                top: 1.3rem;
+            }
+        }
+
+        @media (max-width: 767px) {
+            .epic-title-wrapper {
+                width: 98vw;
+                padding-inline: 0.25rem;
+            }
+
+            .epic-title {
+                font-size: clamp(2.25rem, 10.5vw, 3.8rem);
+            }
+        }
+
+        .epic-title {
+            font-family: 'Great Vibes', cursive;
+            font-size: clamp(2.6rem, 6.5vw, 5.2rem);
+            line-height: 1.08;
+            padding: 0.12em 0.16em;
+            white-space: nowrap;
+            overflow: visible;
+            background: linear-gradient(180deg, #fffdf2 0%, #fde047 45%, #d97706 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 0 18px rgba(245, 185, 53, 0.72)) drop-shadow(0 4px 12px rgba(0, 0, 0, 0.85));
+            opacity: 0;
+            transform: scale(0.78) translateY(-18px);
+            transition: opacity 1.8s cubic-bezier(0.22, 1, 0.36, 1), transform 1.8s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .epic-title.revealed {
+            opacity: 1;
+            transform: scale(1) translateY(0);
+            animation: titleGlow 3.6s ease-in-out infinite alternate;
+        }
+
+        .epic-subtitle {
+            font-family: 'Cinzel Decorative', serif;
+            font-size: clamp(0.62rem, 1.35vw, 0.9rem);
+            letter-spacing: 0.32em;
+            color: #a5f3fc;
+            text-transform: uppercase;
+            text-shadow: 0 0 14px rgba(34, 211, 238, 0.65), 0 2px 6px rgba(0, 0, 0, 0.8);
+            opacity: 0;
+            transform: translateY(10px);
+            transition: opacity 1.8s ease 0.45s, transform 1.8s ease 0.45s;
+        }
+
+        .epic-subtitle.revealed {
+            opacity: 0.95;
+            transform: translateY(0);
+        }
+
+        @keyframes titleGlow {
+            0% {
+                filter: drop-shadow(0 0 14px rgba(250, 204, 21, 0.55)) drop-shadow(0 4px 10px rgba(0, 0, 0, 0.85));
+            }
+            100% {
+                filter: drop-shadow(0 0 26px rgba(254, 240, 138, 0.92)) drop-shadow(0 0 42px rgba(34, 211, 238, 0.35));
+            }
+        }
+
+        /* Panel de Música YouTube + Campanillas */
+        .music-panel {
+            position: fixed;
+            top: 4.3rem;
+            right: 1rem;
+            z-index: 42;
+            width: min(340px, calc(100vw - 2rem));
+            background:
+                var(--zcein-filigree-svg),
+                linear-gradient(155deg, rgba(2, 12, 22, 0.985) 0%, rgba(5, 25, 39, 0.98) 100%);
+            background-blend-mode: soft-light, normal;
+            border: 1.5px solid rgba(245, 185, 53, 0.48);
+            border-radius: 1.15rem;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.72), 0 0 26px rgba(34, 211, 238, 0.16);
+            backdrop-filter: blur(16px);
+            transform: translateY(-14px) scale(0.96);
+            opacity: 0;
+            pointer-events: none;
+            transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease;
+        }
+
+        .music-panel.open {
+            transform: translateY(0) scale(1);
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        /* Carta Navideña con Patrón ZCEIN */
+        .letter-container {
+            position: fixed;
+            bottom: 1.1rem;
+            left: 50%;
+            transform: translateX(-50%) translateY(135%);
+            z-index: 35;
+            width: 93%;
+            max-width: 590px;
+            opacity: 0;
+            pointer-events: none;
+            transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.65s ease;
+        }
+
+        .letter-container.visible {
+            transform: translateX(-50%) translateY(0);
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .parchment-card {
+            background-color: #fbf4e4;
+            background-image:
+                var(--zcein-filigree-svg),
+                linear-gradient(rgba(255, 252, 245, 0.88), rgba(247, 237, 210, 0.92)),
+                radial-gradient(circle at top right, rgba(34, 211, 238, 0.09), transparent 48%),
+                radial-gradient(circle at bottom left, rgba(159, 18, 57, 0.09), transparent 50%);
+            background-size: 170px 170px, 100% 100%, 100% 100%, 100% 100%;
+            background-blend-mode: multiply, normal, normal, normal;
+            border: 2px solid #d4a017;
+            box-shadow:
+                0 22px 55px rgba(0, 0, 0, 0.78),
+                0 0 36px rgba(212, 160, 23, 0.3),
+                inset 0 0 28px rgba(153, 108, 30, 0.16);
+            border-radius: 1.3rem;
+            position: relative;
+            color: #2f2014;
+            max-height: 75vh;
+            overflow-y: auto;
+        }
+
+        .parchment-inner {
+            border: 1.5px solid rgba(212, 160, 23, 0.5);
+            border-radius: 0.95rem;
+            margin: 0.55rem;
+            padding: 1.25rem 1.35rem 1.35rem;
+            position: relative;
+            background: rgba(255, 252, 245, 0.94);
+            backdrop-filter: blur(1px);
+        }
+
+        .letter-title {
+            font-family: 'Great Vibes', cursive;
+            color: var(--zcein-crimson);
+            font-size: clamp(1.9rem, 4.4vw, 2.55rem);
+            line-height: 1.08;
+        }
+
+        .letter-body {
+            font-family: 'Lora', serif;
+            font-size: clamp(0.89rem, 2.15vw, 0.99rem);
+            line-height: 1.65;
+            color: #24170f;
+            text-shadow: 0 1px 0 rgba(255, 255, 255, 0.8);
+            user-select: text;
+            white-space: pre-line;
+        }
+
+        /* Sello de lacre ZCEIN */
+        .wax-seal {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 32% 32%, #e11d48 0%, #9f1239 58%, #5b0920 100%);
+            box-shadow: 0 5px 12px rgba(91, 9, 32, 0.55), inset 0 2px 5px rgba(255, 255, 255, 0.35);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 2px solid #f5b935;
+            flex-shrink: 0;
+            overflow: hidden;
+        }
+
+        /* Botón flotante para abrir carta */
+        .envelope-fab {
+            position: fixed;
+            bottom: 1.4rem;
+            left: 50%;
+            transform: translateX(-50%) scale(0.85);
+            z-index: 28;
+            opacity: 0;
+            pointer-events: none;
+            transition: all 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .envelope-fab.visible {
+            opacity: 1;
+            transform: translateX(-50%) scale(1);
+            pointer-events: auto;
+        }
+
+        .envelope-btn {
+            background: linear-gradient(135deg, #7f102d 0%, #9f1239 50%, #0b2c3d 100%);
+            border: 1.5px solid #f5b935;
+            box-shadow: 0 10px 28px rgba(0, 0, 0, 0.6), 0 0 22px rgba(245, 185, 53, 0.38);
+            animation: floatPulse 2.9s ease-in-out infinite;
+        }
+
+        @keyframes floatPulse {
+            0%, 100% { transform: translateY(0); box-shadow: 0 10px 26px rgba(0, 0, 0, 0.58), 0 0 18px rgba(245, 185, 53, 0.35); }
+            50% { transform: translateY(-6px); box-shadow: 0 14px 32px rgba(0, 0, 0, 0.68), 0 0 28px rgba(34, 211, 238, 0.45); }
+        }
+
+        /* Modal Final: "Ten un próspero año nuevo y siempre adelante." */
+        .finale-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 60;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1.25rem;
+            background: radial-gradient(circle at center, rgba(6, 26, 42, 0.78) 0%, rgba(2, 8, 18, 0.92) 100%);
+            backdrop-filter: blur(10px);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.65s ease;
+        }
+
+        .finale-overlay.visible {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .finale-card {
+            width: 100%;
+            max-width: 560px;
+            background-color: #071926;
+            background-image:
+                var(--zcein-filigree-svg),
+                linear-gradient(rgba(2, 10, 18, 0.82), rgba(2, 10, 18, 0.88)),
+                radial-gradient(circle at 50% 0%, rgba(34, 211, 238, 0.12), transparent 55%),
+                radial-gradient(circle at 50% 100%, rgba(245, 185, 53, 0.12), transparent 60%);
+            background-blend-mode: soft-light, normal, normal, normal;
+            border: 2px solid rgba(245, 185, 53, 0.72);
+            border-radius: 1.6rem;
+            box-shadow:
+                0 25px 70px rgba(0, 0, 0, 0.85),
+                0 0 50px rgba(245, 185, 53, 0.22),
+                0 0 35px rgba(34, 211, 238, 0.18);
+            transform: scale(0.86) translateY(24px);
+            transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .finale-overlay.visible .finale-card {
+            transform: scale(1) translateY(0);
+        }
+
+        .finale-message {
+            font-family: 'Cinzel Decorative', serif;
+            background: linear-gradient(180deg, #fffdf0 0%, #fde047 52%, #f59e0b 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 0 18px rgba(245, 185, 53, 0.48));
+        }
+
+        /* Toast de notificación elegante */
+        .toast-banner {
+            position: fixed;
+            bottom: 5.5rem;
+            left: 50%;
+            transform: translateX(-50%) translateY(20px);
+            z-index: 55;
+            background: rgba(6, 25, 39, 0.92);
+            border: 1px solid rgba(34, 211, 238, 0.55);
+            color: #e0f2fe;
+            padding: 0.6rem 1.15rem;
+            border-radius: 9999px;
+            font-size: 0.82rem;
+            box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+            opacity: 0;
+            pointer-events: none;
+            transition: all 0.35s ease;
+        }
+
+        .toast-banner.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        .parchment-card::-webkit-scrollbar {
+            width: 5px;
+        }
+        .parchment-card::-webkit-scrollbar-thumb {
+            background: rgba(180, 130, 40, 0.5);
+            border-radius: 10px;
+        }
+
+        input, textarea {
+            user-select: text;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- =================================================================== -->
+    <!-- CONTENEDOR ESCENA 3D                                                -->
+    <!-- =================================================================== -->
+    <div id="canvas-container"></div>
+
+    <!-- =================================================================== -->
+    <!-- INSIGNIA DE MARCA PERSONAL ZCEIN (SUPERIOR IZQUIERDA)               -->
+    <!-- =================================================================== -->
+    <div class="fixed top-3.5 left-3.5 z-30">
+        <div id="brand-logo-slot" class="w-14 h-14 sm:w-16 sm:h-16 flex items-center justify-center overflow-hidden">
+            <img src="img/mmarca-08.png" alt="ZCEIN" class="w-full h-full object-contain" />
+        </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- CONTROLES SUPERIORES CON ICONOS COPO DE NIEVE EXCLUSIVOS            -->
+    <!-- =================================================================== -->
+    <div class="fixed top-3.5 right-3.5 z-30 flex items-center gap-2">
+        <!-- Botón Vuelo del Trineo -->
+        <button id="btn-replay-sleigh"
+            title="Activar vuelo del trineo"
+            class="zcein-pill-btn flex items-center gap-2 px-3 py-2 rounded-full text-xs sm:text-sm font-medium active:scale-95 cursor-pointer">
+            <svg class="w-4 h-4 text-amber-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 21V10M12 14l-4-3M12 12l4-3M12 17l5-4M12 8l-3-3M12 8l3-3M8 21h8"/>
+                <path d="M12 3l2 3h-4l2-3z" fill="currentColor"/>
+            </svg>
+            <span class="hidden sm:inline">Trineo</span>
+        </button>
+
+        <!-- Botón Panel de Música -->
+        <button id="btn-music-toggle"
+            title="Elegir música navideña"
+            class="zcein-pill-btn flex items-center gap-2 px-3 py-2 rounded-full text-xs sm:text-sm font-medium active:scale-95 cursor-pointer">
+            <svg id="music-tree-svg" class="w-4 h-4 text-cyan-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 3l5 6h-3l4 5h-4l5 6H5l5-6H6l4-5H7l5-6zM12 20v2"/>
+            </svg>
+            <span id="music-btn-label" class="hidden sm:inline">Música navideña</span>
+        </button>
+    </div>
+
+    <!-- Indicación discreta de interacción -->
+    <div id="hint-3d" class="fixed bottom-4 left-4 z-20 hidden lg:flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-950/60 border border-cyan-400/25 backdrop-blur-md text-cyan-100/80 text-xs pointer-events-none">
+        <svg class="w-3.5 h-3.5 text-amber-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+            <path d="M12 3l5 6h-3l4 5h-4l5 6H5l5-6H6l4-5H7l5-6zM12 20v2"/>
+        </svg>
+        <span>Arrastra para rotar · Rueda para acercar · Haz clic en los muñecos</span>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- PANEL FLOTANTE DE MÚSICA (YOUTUBE + CAMPANILLAS)                    -->
+    <!-- =================================================================== -->
+    <div id="music-panel" class="music-panel p-4 text-slate-100">
+        <div class="flex items-center justify-between gap-2 pb-3 mb-3 border-b border-amber-400/25">
+            <div class="flex items-center gap-2">
+                <svg class="w-5 h-5 text-cyan-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+                    <path d="M12 3l5 6h-3l4 5h-4l5 6H5l5-6H6l4-5H7l5-6zM12 20v2"/>
+                </svg>
+                <div>
+                    <h3 class="text-sm font-semibold text-amber-200 tracking-wide">Música Navideña</h3>
+                    <p class="text-[11px] text-cyan-200/75">Selecciona una canción</p>
+                </div>
+            </div>
+            <button id="btn-close-music-panel" aria-label="Cerrar panel de música"
+                class="p-1.5 rounded-full text-slate-300 hover:text-amber-300 hover:bg-white/10 transition-colors cursor-pointer">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                    <path d="M6 6l12 12M18 6L6 18"/>
+                </svg>
+            </button>
+        </div>
+
+        <!-- Reproducción independiente de las 3 canciones locales -->
+        <div class="space-y-2.5">
+            <p class="text-xs text-amber-100/90 font-medium">Música navideña · 3 canciones</p>
+            <p id="yt-status" class="text-[11px] text-cyan-200/80 min-h-[16px]">Selecciona una canción para reproducirla.</p>
+            <div id="youtube-track-buttons" class="grid grid-cols-1 gap-2">
+                <button type="button" data-track-index="0" class="youtube-track-btn px-3 py-2 rounded-lg border border-cyan-400/40 bg-cyan-950/60 hover:bg-cyan-900/70 text-cyan-100 text-xs font-semibold cursor-pointer">
+                    ▶ Reproducir The Christmas Waltz
+                </button>
+                <button type="button" data-track-index="1" class="youtube-track-btn px-3 py-2 rounded-lg border border-cyan-400/40 bg-cyan-950/60 hover:bg-cyan-900/70 text-cyan-100 text-xs font-semibold cursor-pointer">
+                    ▶ Reproducir Sleigh Ride
+                </button>
+                <button type="button" data-track-index="2" class="youtube-track-btn px-3 py-2 rounded-lg border border-cyan-400/40 bg-cyan-950/60 hover:bg-cyan-900/70 text-cyan-100 text-xs font-semibold cursor-pointer">
+                    ▶ Reproducir Last Christmas
+                </button>
+            </div>
+        </div>
+
+        <!-- Reproductor local de las canciones -->
+        <div id="yt-player-wrapper" class="mt-3">
+            <audio id="local-music-player" class="w-full" controls preload="metadata"></audio>
+            <div class="flex flex-wrap items-center justify-between gap-2 mt-2">
+                <span class="text-[10px] text-slate-300">Solo sonido · reproducción independiente.</span>
+                <button id="btn-toggle-mute"
+                    class="text-[11px] px-2.5 py-1 rounded-full border border-cyan-400/40 text-cyan-100 hover:bg-cyan-900/40 cursor-pointer">
+                    Silenciar
+                </button>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- TÍTULO ÉPICO SUPERIOR                                               -->
+    <!-- =================================================================== -->
+    <div class="epic-title-wrapper">
+        <h1 id="epic-title" class="epic-title">¡Feliz Navidad!</h1>
+        <p id="epic-subtitle" class="epic-subtitle">ZCEIN · Paz, Luz y Esperanza</p>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- BOTÓN FLOTANTE PARA ABRIR CARTA                                     -->
+    <!-- =================================================================== -->
+    <div id="envelope-fab" class="envelope-fab">
+        <button id="btn-open-letter"
+            class="envelope-btn flex items-center gap-2.5 px-5 py-3 rounded-full text-amber-50 font-medium text-sm sm:text-base cursor-pointer transition-transform hover:scale-105 active:scale-95">
+            <!-- Icono copo de nieve hexagonal de carta -->
+            <svg class="flake-icon w-5 h-5 text-amber-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="12 2 20.66 7 20.66 17 12 22 3.34 17 3.34 7 12 2"/>
+                <path d="M12 2v20M3.34 7l8.66 5 8.66-5M3.34 17l8.66-5 8.66 5"/>
+            </svg>
+            <span>Abrir carta navideña</span>
+        </button>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- CARTA NAVIDEÑA UNIVERSAL EDITABLE CON PATRONES ZCEIN                -->
+    <!-- =================================================================== -->
+    <div id="letter-container" class="letter-container">
+        <div class="parchment-card">
+            <div class="parchment-inner">
+
+                <!-- Adornos cristalinos en las esquinas -->
+                <svg class="w-5 h-5 text-amber-600/50 absolute top-2 left-2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <path d="M12 2v20M2 12h20M5 5l14 14M19 5L5 19"/>
+                </svg>
+                <svg class="w-5 h-5 text-amber-600/50 absolute bottom-2 right-2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <path d="M12 2v20M2 12h20M5 5l14 14M19 5L5 19"/>
+                </svg>
+
+                <!-- Encabezado de la carta -->
+                <div class="flex items-center justify-between gap-2 mb-3">
+                    <div class="flex items-center gap-3">
+                        <div class="wax-seal" id="letter-wax-seal" aria-hidden="true">
+                            <!-- Árbol ZCEIN dorado dentro del lacre -->
+                            <svg viewBox="0 0 64 64" class="w-8 h-8" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <circle cx="32" cy="32" r="24" stroke="#fde68a" stroke-width="1.6" stroke-opacity="0.7"/>
+                                <path d="M32 49V17M32 35C26 31 21 26 19 20M32 33C38 29 43 24 45 19M32 25C28 21 25 18 24 14M32 24C36 20 39 17 40 14" stroke="#fef08a" stroke-width="2.4" stroke-linecap="round"/>
+                                <path d="M23 43C27 48 37 48 41 43" stroke="#fde047" stroke-width="1.8" stroke-linecap="round"/>
+                            </svg>
+                        </div>
+                        <div>
+                            <h2 id="letter-title-display" class="letter-title">¡Feliz Navidad!</h2>
+                            <p class="text-[10px] uppercase tracking-[0.25em] text-amber-900/75 font-semibold">Carta Universal · ZCEIN</p>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-1">
+                        <!-- Botón Modo Escritura / Edición -->
+                        <button id="btn-edit-letter"
+                            title="Escribir o personalizar esta carta"
+                            class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-xs font-semibold text-amber-950 bg-amber-200/75 hover:bg-amber-300/90 border border-amber-600/35 transition-colors cursor-pointer">
+                            <!-- Copo de nieve pluma geométrica -->
+                            <svg class="flake-icon w-3.5 h-3.5 text-rose-800" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">
+                                <path d="M12 2v20M4 12h16M6.34 6.34l11.32 11.32M17.66 6.34L6.34 17.66"/>
+                                <circle cx="12" cy="12" r="2.2" fill="currentColor"/>
+                            </svg>
+                            <span id="edit-btn-text">Escribir</span>
+                        </button>
+
+                        <!-- Botón Minimizar -->
+                        <button id="btn-close-letter"
+                            title="Minimizar carta para explorar la escena 3D"
+                            class="p-2 rounded-full text-amber-950/75 hover:text-rose-800 hover:bg-amber-900/10 transition-colors cursor-pointer"
+                            aria-label="Minimizar carta">
+                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M6 9l6 6 6-6"/>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- VISTA DE LECTURA -->
+                <div id="letter-read-view">
+                    <div id="letter-body-display" class="letter-body mb-3.5"></div>
+
+                    <div class="flex items-center justify-end mb-4">
+                        <span id="letter-signature-display" class="font-serif italic text-sm font-semibold text-rose-900/90">
+                            — Con aprecio, ZCEIN
+                        </span>
+                    </div>
+
+                    <div class="mb-3.5">
+                        <a href="https://sites.google.com/unifranz.edu.bo/nexo-studio-2d-estudio-creativ/full-page-embed"
+                           target="_blank" rel="noopener noreferrer"
+                           class="w-full inline-flex items-center justify-center px-4 py-2.5 rounded-xl bg-gradient-to-r from-sky-900 via-cyan-800 to-teal-800 text-amber-50 font-semibold text-xs sm:text-sm shadow-md hover:from-sky-800 hover:to-teal-700 transition-all">
+                            Abrir Nexo Studio 2D – Herramientas
+                        </a>
+                    </div>
+
+                    <!-- BOTÓN FINALIZAR LECTURA (REQUERIDO) -->
+                    <div class="pt-1">
+                        <button id="btn-finish-reading"
+                            class="w-full flex items-center justify-center gap-2.5 px-5 py-3 rounded-xl bg-gradient-to-r from-rose-800 via-red-700 to-amber-600 hover:from-rose-700 hover:via-red-600 hover:to-amber-500 text-white font-bold text-sm sm:text-base tracking-wide shadow-lg hover:shadow-xl border border-amber-300/60 transition-all transform hover:-translate-y-0.5 active:scale-[0.99] cursor-pointer">
+                            <!-- Copo de nieve estrella radiante de 8 puntas -->
+                            <svg class="flake-icon w-5 h-5 text-amber-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+                                <path d="M12 2v20M2 12h20M4.93 4.93l14.14 14.14M19.07 4.93L4.93 19.07"/>
+                                <path d="M9.5 4.5L12 7l2.5-2.5M9.5 19.5L12 17l2.5 2.5M4.5 9.5L7 12l-2.5 2.5M19.5 9.5L17 12l2.5 2.5"/>
+                                <circle cx="12" cy="12" r="2.2" fill="currentColor"/>
+                            </svg>
+                            <span>Finalizar lectura</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- VISTA DE ESCRITURA / EDICIÓN EN VIVO -->
+                <div id="letter-edit-view" class="hidden space-y-3">
+                    <div>
+                        <label for="input-guest-name" class="block text-xs font-semibold text-amber-950 mb-1">Nombre:</label>
+                        <input id="input-guest-name" type="text" maxlength="80" required
+                            class="w-full px-3 py-2 rounded-lg bg-white/90 border border-amber-700/35 focus:border-rose-700 focus:outline-none text-sm text-amber-950"
+                            placeholder="Escribe tu nombre" />
+                    </div>
+                    <div>
+                        <label for="input-guest-message" class="block text-xs font-semibold text-amber-950 mb-1">Mensaje que quieres dejar:</label>
+                        <textarea id="input-guest-message" rows="5" maxlength="1200" required
+                            class="w-full px-3 py-2 rounded-lg bg-white/90 border border-amber-700/35 focus:border-rose-700 focus:outline-none text-sm text-amber-950 font-serif leading-relaxed"
+                            placeholder="Escribe tu mensaje navideño"></textarea>
+                    </div>
+                    <div class="flex flex-wrap items-center justify-between gap-2 pt-2">
+                        <div class="flex items-center gap-2">
+                            <button id="btn-cancel-edit"
+                                class="px-3.5 py-2 rounded-lg text-xs font-semibold text-slate-700 bg-slate-200/80 hover:bg-slate-300 cursor-pointer">
+                                Cancelar
+                            </button>
+                            <button id="btn-save-letter"
+                                class="px-4 py-2 rounded-lg text-xs font-bold text-white bg-gradient-to-r from-rose-700 to-amber-600 hover:from-rose-800 hover:to-amber-700 shadow cursor-pointer">
+                                Enviar
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- PANTALLA FINAL TRAS "FINALIZAR LECTURA"                             -->
+    <!-- =================================================================== -->
+    <div id="finale-overlay" class="finale-overlay">
+        <div class="finale-card p-6 sm:p-9 text-center">
+            <!-- Copos cristalinos decorativos -->
+            <svg class="w-10 h-10 text-cyan-300/30 absolute top-4 left-4 flake-spin-slow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3">
+                <path d="M12 2v20M3.34 7l17.32 10M20.66 7L3.34 17"/>
+                <circle cx="12" cy="12" r="3"/>
+            </svg>
+            <svg class="w-10 h-10 text-amber-300/30 absolute bottom-4 right-4 flake-spin-slow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3">
+                <path d="M12 2v20M3.34 7l17.32 10M20.66 7L3.34 17"/>
+                <circle cx="12" cy="12" r="3"/>
+            </svg>
+
+            <!-- Mensaje exacto solicitado -->
+            <h2 id="finale-message-text" class="finale-message text-2xl sm:text-3xl md:text-4xl font-bold leading-snug mb-4">
+                Ten un próspero año nuevo y siempre adelante.
+            </h2>
+
+            <p class="text-cyan-100/80 text-xs sm:text-sm max-w-md mx-auto mb-7 leading-relaxed">
+                Que la luz de esta temporada impulse cada uno de tus sueños, proyectos y metas en el año que comienza.
+            </p>
+
+            <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
+                <button id="btn-finale-explore"
+                    class="w-full sm:w-auto flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-gradient-to-r from-amber-500 to-rose-700 hover:from-amber-400 hover:to-rose-600 text-white font-semibold text-sm shadow-lg transition-all cursor-pointer">
+                    <svg class="flake-icon w-4 h-4 text-amber-100" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                        <path d="M12 2v20M2 12h20M5 5l14 14M19 5L5 19"/>
+                    </svg>
+                    <span>Seguir explorando la escena 3D</span>
+                </button>
+                <button id="btn-finale-reread"
+                    class="w-full sm:w-auto px-5 py-2.5 rounded-full bg-slate-900/75 hover:bg-slate-800 border border-cyan-400/40 text-cyan-100 text-sm font-medium transition-all cursor-pointer">
+                    Volver a la carta
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Notificación flotante -->
+    <div id="toast-banner" class="toast-banner"></div>
+
+    <!-- =================================================================== -->
+    <!-- SCRIPT PRINCIPAL: CONFIGURACIÓN ZCEIN + THREE.JS + YOUTUBE + CARTA  -->
+    <!-- =================================================================== -->
+    <script>
+        /**
+         * =====================================================================
+         * 1. CONFIGURACIÓN PRINCIPAL DE TU MARCA (EDITA AQUÍ EN VS CODE)
+         * =====================================================================
+         */
+        const CONFIG_ZCEIN = {
+            brandName: 'ZCEIN',
+            epicTitle: '¡Feliz Navidad!',
+            epicSubtitle: 'ZCEIN · Paz, Luz y Esperanza',
+
+            // Opcional: si guardas tus imágenes en la misma carpeta en VS Code,
+            // escribe aquí su nombre (ej: 'mmarca-07.png' y 'patrones-12.png').
+            // Si lo dejas vacío (''), usa los vectores y texturas integradas 100% autónomas.
+            customLogoImage: 'img/mmarca-08.png',
+            customPatternImage: 'img/patrones-12.png',
+
+            // Hoja de datos proporcionada por el usuario.
+            googleSheetUrl: 'https://docs.google.com/spreadsheets/d/1ieFBYlBnzyt0E9WzU8DTl0tt4LUJeByEJOLHQ3QAkVY/edit?usp=sharing',
+            // La hoja editable necesita desplegarse como Web App de Google Apps Script.
+            // Pega aquí el URL /exec generado por ese despliegue.
+            googleSheetsEndpoint: 'https://script.google.com/macros/s/AKfycbzIOrVgdK6d9sEYWG2Gv5uJqa1WZzzPEdnrjZSGQY77CXSZsGJeMkB4WcZTSkfJbARA/exec',
+
+            // Archivos locales independientes; no hay playlist/remix.
+            localTracks: [
+                { title: 'The Christmas Waltz', src: 'music/Frank Sinatra - The Christmas Waltz (Official Video)_320k.mp3' },
+                { title: 'Sleigh Ride', src: 'music/The Ronettes - Sleigh Ride (Official Music Video)_320k.mp3' },
+                { title: 'Last Christmas', src: 'music/Wham! - Last Christmas (Pudding Mix)_320k.mp3' }
+            ],
+
+            // Contenido inicial de tu carta universal (también editable en pantalla):
+            letter: {
+                title: '¡Feliz Navidad!',
+                body:
+                    'Seguro que llegar hasta aquí fue complicado; cada día luchamos y damos lo mejor que tenemos. Deseo que pases una Navidad tranquila con tu familia, compartiendo y riendo. ¡Sigue adelante!\n\n' +
+                    'Te dejo este enlace con herramientas que quizás te sirvan; aún sigue en desarrollo, pero salva en momentos decisivos:',
+                signature: '— Con aprecio, ZCEIN',
+                linkLabel: 'Abrir Nexo Studio 2D – Herramientas',
+                linkUrl: 'https://sites.google.com/unifranz.edu.bo/nexo-studio-2d-estudio-creativ/full-page-embed'
+            },
+
+            // Mensaje exacto al presionar "Finalizar lectura":
+            finaleMessage: 'Ten un próspero año nuevo y siempre adelante.'
+        };
+
+        // Lista interna de 33 canciones. Completa título y enlace/ID de YouTube de cada pista.
+        const CHRISTMAS_TRACKS = [
+            { title: 'Canción navideña 01', url: '' }, { title: 'Canción navideña 02', url: '' },
+            { title: 'Canción navideña 03', url: '' }, { title: 'Canción navideña 04', url: '' },
+            { title: 'Canción navideña 05', url: '' }, { title: 'Canción navideña 06', url: '' },
+            { title: 'Canción navideña 07', url: '' }, { title: 'Canción navideña 08', url: '' },
+            { title: 'Canción navideña 09', url: '' }, { title: 'Canción navideña 10', url: '' },
+            { title: 'Canción navideña 11', url: '' }, { title: 'Canción navideña 12', url: '' },
+            { title: 'Canción navideña 13', url: '' }, { title: 'Canción navideña 14', url: '' },
+            { title: 'Canción navideña 15', url: '' }, { title: 'Canción navideña 16', url: '' },
+            { title: 'Canción navideña 17', url: '' }, { title: 'Canción navideña 18', url: '' },
+            { title: 'Canción navideña 19', url: '' }, { title: 'Canción navideña 20', url: '' },
+            { title: 'Canción navideña 21', url: '' }, { title: 'Canción navideña 22', url: '' },
+            { title: 'Canción navideña 23', url: '' }, { title: 'Canción navideña 24', url: '' },
+            { title: 'Canción navideña 25', url: '' }, { title: 'Canción navideña 26', url: '' },
+            { title: 'Canción navideña 27', url: '' }, { title: 'Canción navideña 28', url: '' },
+            { title: 'Canción navideña 29', url: '' }, { title: 'Canción navideña 30', url: '' },
+            { title: 'Canción navideña 31', url: '' }, { title: 'Canción navideña 32', url: '' },
+            { title: 'Canción navideña 33', url: '' }
+        ];
+
+        /**
+         * =====================================================================
+         * 2. VARIABLES GLOBALES DE LA ESCENA 3D
+         * =====================================================================
+         */
+        let scene, camera, renderer, controls, clock;
+        let treeGroup, starMesh, starGlow, garlandLights = [];
+        let snowSystem, snowPositions, snowVelocities;
+        let auroraMesh;
+        let sleighGroup, reindeerLegs = [];
+        let magicTrailParticles, trailPositions, trailAlphas, trailIndex = 0;
+        const MAX_TRAIL_PARTICLES = 260;
+
+        // Nuevos elementos 3D: muñecos de nieve, medallón ZCEIN, fuegos artificiales
+        const snowmenList = [];
+        const interactiveSnowmen = [];
+        let zceinMedallionRing;
+        let fireworksParticles = [];
+        const raycaster = new THREE.Raycaster();
+        const pointer = new THREE.Vector2();
+
+        // Estado de animación del trineo
+        let sleighActive = false;
+        let sleighProgress = 0;
+        let titleRevealed = false;
+        let letterAutoShown = false;
+        let lastSleighEndTime = 0;
+        const SLEIGH_DURATION = 11.2;
+        const SLEIGH_INTERVAL = 25;
+
+        // Estado de audio (Campanillas Web Audio API)
+        let audioCtx = null;
+        let isBellsPlaying = false;
+        let bellsTimer = null;
+
+        /**
+         * =====================================================================
+         * 3. UTILIDADES VISUALES Y TEXTURAS PROCEDURALES
+         * =====================================================================
+         */
+        function showToast(msg) {
+            const toast = document.getElementById('toast-banner');
+            toast.textContent = msg;
+            toast.classList.add('show');
+            clearTimeout(toast._timer);
+            toast._timer = setTimeout(() => {
+                toast.classList.remove('show');
+            }, 3200);
+        }
+
+        async function saveLetterToGoogleSheets(data) {
+            if (!CONFIG_ZCEIN.googleSheetsEndpoint) {
+                window.open(CONFIG_ZCEIN.googleSheetUrl, '_blank', 'noopener,noreferrer');
+                showToast('Falta desplegar el Apps Script de escritura; se abrió la hoja.');
+                return false;
+            }
+
+            try {
+                const response = await fetch(CONFIG_ZCEIN.googleSheetsEndpoint, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify({
+                        name: data.name,
+                        message: data.message,
+                        submittedAt: data.submittedAt
+                    })
+                });
+                if (!response.ok) throw new Error(`Apps Script respondió ${response.status}`);
+
+                const text = await response.text();
+                let result;
+                try {
+                    result = JSON.parse(text);
+                } catch (error) {
+                    throw new Error('Apps Script no devolvió una confirmación JSON');
+                }
+                if (!result || result.success !== true) throw new Error('Apps Script no confirmó el guardado');
+                showToast('Mensaje enviado correctamente');
+                return true;
+            } catch (error) {
+                showToast('No se pudo confirmar el envío. Verifica el despliegue de Apps Script.');
+                return false;
+            }
+        }
+
+        function createSoftParticleTexture(innerColor, outerColor) {
+            const canvas = document.createElement('canvas');
+            canvas.width = 64;
+            canvas.height = 64;
+            const ctx = canvas.getContext('2d');
+            const grad = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+            grad.addColorStop(0, innerColor);
+            grad.addColorStop(0.4, outerColor);
+            grad.addColorStop(1, 'rgba(0,0,0,0)');
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, 64, 64);
+            return new THREE.CanvasTexture(canvas);
+        }
+
+        /**
+         * Genera una textura de copo de nieve cristalino para la nieve 3D
+         */
+        function createSnowflakeTexture() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 64;
+            canvas.height = 64;
+            const ctx = canvas.getContext('2d');
+            ctx.translate(32, 32);
+            ctx.strokeStyle = 'rgba(235, 248, 255, 0.95)';
+            ctx.lineWidth = 2.2;
+            ctx.lineCap = 'round';
+            ctx.shadowColor = '#22d3ee';
+            ctx.shadowBlur = 8;
+
+            for (let i = 0; i < 6; i++) {
+                ctx.save();
+                ctx.rotate((i * Math.PI) / 3);
+                ctx.beginPath();
+                ctx.moveTo(0, 0);
+                ctx.lineTo(0, -24);
+                ctx.moveTo(0, -14);
+                ctx.lineTo(-6, -19);
+                ctx.moveTo(0, -14);
+                ctx.lineTo(6, -19);
+                ctx.stroke();
+                ctx.restore();
+            }
+            return new THREE.CanvasTexture(canvas);
+        }
+
+        /**
+         * Textura ornamental estilo patrones-12.png para cajas de regalo y detalles
+         */
+        function createFiligreeGiftTexture(baseHex, accentHex, swirlHex) {
+            const canvas = document.createElement('canvas');
+            canvas.width = 256;
+            canvas.height = 256;
+            const ctx = canvas.getContext('2d');
+
+            ctx.fillStyle = baseHex;
+            ctx.fillRect(0, 0, 256, 256);
+
+            // Volutas barrocas simétricas
+            ctx.strokeStyle = accentHex;
+            ctx.lineWidth = 3;
+            for (let x = 0; x <= 256; x += 64) {
+                for (let y = 0; y <= 256; y += 64) {
+                    ctx.beginPath();
+                    ctx.arc(x, y, 22, 0, Math.PI * 2);
+                    ctx.stroke();
+
+                    ctx.strokeStyle = swirlHex;
+                    ctx.beginPath();
+                    ctx.arc(x + 32, y + 32, 14, 0, Math.PI * 1.5);
+                    ctx.stroke();
+                    ctx.strokeStyle = accentHex;
+                }
+            }
+            const tex = new THREE.CanvasTexture(canvas);
+            tex.wrapS = THREE.RepeatWrapping;
+            tex.wrapT = THREE.RepeatWrapping;
+            return tex;
+        }
+
+        /**
+         * Textura del medallón 3D ZCEIN en el suelo nevado alrededor del árbol
+         */
+        function createZceinMedallionTexture() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 1024;
+            canvas.height = 1024;
+            const ctx = canvas.getContext('2d');
+            const cx = 512, cy = 512;
+
+            ctx.clearRect(0, 0, 1024, 1024);
+
+            // Halo exterior cian-dorado
+            const grad = ctx.createRadialGradient(cx, cy, 240, cx, cy, 495);
+            grad.addColorStop(0, 'rgba(6, 30, 48, 0.35)');
+            grad.addColorStop(0.62, 'rgba(34, 211, 238, 0.16)');
+            grad.addColorStop(0.84, 'rgba(245, 185, 53, 0.34)');
+            grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.arc(cx, cy, 495, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Anillos concéntricos dorados
+            ctx.strokeStyle = 'rgba(245, 185, 53, 0.85)';
+            ctx.lineWidth = 6;
+            ctx.beginPath();
+            ctx.arc(cx, cy, 455, 0, Math.PI * 2);
+            ctx.stroke();
+
+            ctx.strokeStyle = 'rgba(34, 211, 238, 0.65)';
+            ctx.lineWidth = 3;
+            ctx.setLineDash([14, 10]);
+            ctx.beginPath();
+            ctx.arc(cx, cy, 430, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            // Patrones de volutas alrededor del anillo
+            for (let i = 0; i < 16; i++) {
+                const a = (i / 16) * Math.PI * 2;
+                ctx.save();
+                ctx.translate(cx + Math.cos(a) * 395, cy + Math.sin(a) * 395);
+                ctx.rotate(a + Math.PI / 2);
+                ctx.strokeStyle = i % 2 === 0 ? 'rgba(250, 204, 21, 0.8)' : 'rgba(59, 130, 246, 0.75)';
+                ctx.lineWidth = 3.5;
+                ctx.beginPath();
+                ctx.moveTo(-18, 12);
+                ctx.quadraticCurveTo(0, -18, 18, 12);
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            // Texto "ZCEIN · NAVIDAD" grabado en el anillo frontal
+            ctx.save();
+            ctx.font = 'bold 44px "Cinzel Decorative", serif';
+            ctx.fillStyle = '#fde68a';
+            ctx.textAlign = 'center';
+            ctx.shadowColor = 'rgba(34, 211, 238, 0.9)';
+            ctx.shadowBlur = 16;
+            ctx.fillText('ZCEIN  ·  NAVIDAD', cx, cy + 412);
+            ctx.restore();
+
+            return new THREE.CanvasTexture(canvas);
+        }
+
+        /**
+         * Textura de burbuja / letrero festivo de los muñecos de nieve
+         */
+        function createSnowmanGreetingTexture(mainText, subText) {
+            const canvas = document.createElement('canvas');
+            canvas.width = 512;
+            canvas.height = 180;
+            const ctx = canvas.getContext('2d');
+
+            // Fondo cristal nocturno ZCEIN
+            const grad = ctx.createLinearGradient(0, 0, 512, 180);
+            grad.addColorStop(0, 'rgba(6, 26, 42, 0.94)');
+            grad.addColorStop(0.55, 'rgba(13, 46, 68, 0.94)');
+            grad.addColorStop(1, 'rgba(88, 14, 38, 0.94)');
+
+            const r = 28;
+            ctx.beginPath();
+            ctx.moveTo(r + 12, 14);
+            ctx.lineTo(500 - r, 14);
+            ctx.quadraticCurveTo(500, 14, 500, 14 + r);
+            ctx.lineTo(500, 134 - r);
+            ctx.quadraticCurveTo(500, 134, 500 - r, 134);
+            ctx.lineTo(282, 134);
+            ctx.lineTo(256, 166);
+            ctx.lineTo(230, 134);
+            ctx.lineTo(r + 12, 134);
+            ctx.quadraticCurveTo(12, 134, 12, 134 - r);
+            ctx.lineTo(12, 14 + r);
+            ctx.quadraticCurveTo(12, 14, r + 12, 14);
+            ctx.closePath();
+
+            ctx.fillStyle = grad;
+            ctx.fill();
+
+            ctx.lineWidth = 4;
+            ctx.strokeStyle = '#f5b935';
+            ctx.stroke();
+
+            // Copo de nieve minimalista a los lados
+            [52, 460].forEach(sx => {
+                ctx.save();
+                ctx.translate(sx, 74);
+                ctx.strokeStyle = 'rgba(34, 211, 238, 0.85)';
+                ctx.lineWidth = 2.4;
+                for (let i = 0; i < 6; i++) {
+                    ctx.rotate(Math.PI / 3);
+                    ctx.beginPath();
+                    ctx.moveTo(0, -14);
+                    ctx.lineTo(0, 14);
+                    ctx.stroke();
+                }
+                ctx.restore();
+            });
+
+            // Texto principal
+            ctx.textAlign = 'center';
+            ctx.font = 'bold 42px "Lora", serif';
+            ctx.fillStyle = '#fffbeb';
+            ctx.shadowColor = 'rgba(245, 185, 53, 0.75)';
+            ctx.shadowBlur = 12;
+            ctx.fillText(mainText, 256, 76);
+
+            // Subtítulo
+            ctx.font = '600 20px "Inter", sans-serif';
+            ctx.fillStyle = '#a5f3fc';
+            ctx.shadowBlur = 6;
+            ctx.fillText(subText, 256, 110);
+
+            return new THREE.CanvasTexture(canvas);
+        }
+
+        /**
+         * Textura rayada navideña para bastones de caramelo 3D
+         */
+        function createCandyCaneTexture() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 128;
+            canvas.height = 128;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#f8fafc';
+            ctx.fillRect(0, 0, 128, 128);
+
+            ctx.fillStyle = '#be123c';
+            for (let i = -128; i < 256; i += 32) {
+                ctx.beginPath();
+                ctx.moveTo(i, 0);
+                ctx.lineTo(i + 16, 0);
+                ctx.lineTo(i + 144, 128);
+                ctx.lineTo(i + 128, 128);
+                ctx.closePath();
+                ctx.fill();
+            }
+
+            // Línea dorada sutil ZCEIN
+            ctx.strokeStyle = '#f5b935';
+            ctx.lineWidth = 2;
+            for (let i = -128; i < 256; i += 32) {
+                ctx.beginPath();
+                ctx.moveTo(i + 17, 0);
+                ctx.lineTo(i + 145, 128);
+                ctx.stroke();
+            }
+            const tex = new THREE.CanvasTexture(canvas);
+            tex.wrapS = THREE.RepeatWrapping;
+            tex.wrapT = THREE.RepeatWrapping;
+            tex.repeat.set(1, 5);
+            return tex;
+        }
+
+        /**
+         * =====================================================================
+         * 4. INICIALIZACIÓN DE LA ESCENA 3D
+         * =====================================================================
+         */
+        function initScene() {
+            const container = document.getElementById('canvas-container');
+
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x030c18);
+            scene.fog = new THREE.FogExp2(0x041224, 0.0155);
+
+            camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 220);
+            camera.position.set(0, 5.4, 17.5);
+
+            renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            renderer.toneMapping = THREE.ACESFilmicToneMapping;
+            renderer.toneMappingExposure = 1.16;
+            container.appendChild(renderer.domElement);
+
+            controls = new THREE.OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.05;
+            controls.target.set(0, 4.1, 0);
+            controls.minDistance = 8.5;
+            controls.maxDistance = 30;
+            controls.maxPolarAngle = Math.PI / 2 - 0.04;
+            controls.minPolarAngle = 0.22;
+            controls.autoRotate = true;
+            controls.autoRotateSpeed = 0.32;
+
+            clock = new THREE.Clock();
+
+            setupLights();
+            createNightSkyAndAurora();
+            createSnowyTerrain();
+            createZceinPlazaMedallion();
+            createDistantPines();
+            createChristmasTree();
+            createGifts();
+            createSnowmenSquad();
+            createFestiveLamps();
+            createCandyCanes();
+            createSnowfall();
+            createSleighAndReindeer();
+            createMagicTrail();
+
+            window.addEventListener('resize', onWindowResize);
+            renderer.domElement.addEventListener('pointerdown', onCanvasClick);
+
+            setTimeout(() => {
+                triggerSleighFlight();
+            }, 850);
+        }
+
+        function setupLights() {
+            const hemiLight = new THREE.HemisphereLight(0x7dd3fc, 0x0f172a, 0.62);
+            scene.add(hemiLight);
+
+            const moonLight = new THREE.DirectionalLight(0xbae6fd, 0.92);
+            moonLight.position.set(-18, 25, -22);
+            moonLight.castShadow = true;
+            moonLight.shadow.mapSize.width = 1024;
+            moonLight.shadow.mapSize.height = 1024;
+            moonLight.shadow.camera.near = 2;
+            moonLight.shadow.camera.far = 65;
+            const d = 18;
+            moonLight.shadow.camera.left = -d;
+            moonLight.shadow.camera.right = d;
+            moonLight.shadow.camera.top = d;
+            moonLight.shadow.camera.bottom = -d;
+            scene.add(moonLight);
+
+            // Luz cálida central del árbol
+            const treeWarmLight = new THREE.PointLight(0xffb74d, 2.3, 19, 1.5);
+            treeWarmLight.position.set(0, 3.8, 0);
+            scene.add(treeWarmLight);
+
+            // Acento cian suave inspirado en el halo de ZCEIN
+            const cyanAccent = new THREE.PointLight(0x22d3ee, 0.95, 22);
+            cyanAccent.position.set(-5.5, 4.2, 7.5);
+            scene.add(cyanAccent);
+
+            // Relleno dorado frontal
+            const fillLight = new THREE.PointLight(0xffd580, 0.85, 22);
+            fillLight.position.set(5.5, 3.2, 9.5);
+            scene.add(fillLight);
+        }
+
+        function createNightSkyAndAurora() {
+            const starCount = 1300;
+            const starGeo = new THREE.BufferGeometry();
+            const starPos = new Float32Array(starCount * 3);
+            const starColors = new Float32Array(starCount * 3);
+            const palette = [
+                new THREE.Color(0xffffff),
+                new THREE.Color(0xfef08a),
+                new THREE.Color(0x67e8f9)
+            ];
+
+            for (let i = 0; i < starCount; i++) {
+                const r = 65 + Math.random() * 55;
+                const theta = Math.random() * Math.PI * 2;
+                const phi = Math.random() * Math.PI * 0.48;
+                starPos[i * 3] = r * Math.sin(phi) * Math.cos(theta);
+                starPos[i * 3 + 1] = r * Math.cos(phi) + 4;
+                starPos[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
+
+                const col = palette[Math.floor(Math.random() * palette.length)];
+                starColors[i * 3] = col.r;
+                starColors[i * 3 + 1] = col.g;
+                starColors[i * 3 + 2] = col.b;
+            }
+
+            starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+            starGeo.setAttribute('color', new THREE.BufferAttribute(starColors, 3));
+
+            const starMat = new THREE.PointsMaterial({
+                size: 0.68,
+                vertexColors: true,
+                map: createSoftParticleTexture('rgba(255,255,255,1)', 'rgba(186,230,253,0.4)'),
+                transparent: true,
+                depthWrite: false,
+                blending: THREE.AdditiveBlending
+            });
+            scene.add(new THREE.Points(starGeo, starMat));
+
+            // Luna brillante
+            const moon = new THREE.Mesh(
+                new THREE.SphereGeometry(2.6, 32, 32),
+                new THREE.MeshBasicMaterial({ color: 0xfff8e7 })
+            );
+            moon.position.set(-22, 24, -48);
+            scene.add(moon);
+
+            const moonHalo = new THREE.Sprite(new THREE.SpriteMaterial({
+                map: createSoftParticleTexture('rgba(220, 242, 255, 0.72)', 'rgba(34, 211, 238, 0.16)'),
+                color: 0xe0f2fe,
+                transparent: true,
+                blending: THREE.AdditiveBlending,
+                depthWrite: false
+            }));
+            moonHalo.position.copy(moon.position);
+            moonHalo.scale.set(17, 17, 1);
+            scene.add(moonHalo);
+
+            // Aurora boreal con tonos ZCEIN (cian, azul real y destello ámbar)
+            const auroraGeo = new THREE.PlaneGeometry(98, 28, 48, 12);
+            const auroraMat = new THREE.ShaderMaterial({
+                uniforms: { uTime: { value: 0 } },
+                vertexShader: `
+                    varying vec2 vUv;
+                    uniform float uTime;
+                    void main() {
+                        vUv = uv;
+                        vec3 pos = position;
+                        pos.z += sin(pos.x * 0.08 + uTime * 0.45) * 3.5;
+                        pos.y += cos(pos.x * 0.05 + uTime * 0.3) * 1.25;
+                        gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
+                    }
+                `,
+                fragmentShader: `
+                    varying vec2 vUv;
+                    uniform float uTime;
+                    void main() {
+                        float wave1 = sin(vUv.x * 9.0 + uTime * 0.6) * 0.5 + 0.5;
+                        float wave2 = sin(vUv.x * 16.0 - uTime * 0.4 + 1.5) * 0.5 + 0.5;
+                        float curtain = smoothstep(0.0, 0.45, vUv.y) * smoothstep(1.0, 0.22, vUv.y);
+                        float edgeFade = smoothstep(0.0, 0.16, vUv.x) * smoothstep(1.0, 0.84, vUv.x);
+                        float intensity = (wave1 * 0.65 + wave2 * 0.35) * curtain * edgeFade;
+
+                        vec3 cyan = vec3(0.08, 0.82, 0.88);
+                        vec3 royal = vec3(0.18, 0.48, 0.95);
+                        vec3 gold = vec3(0.92, 0.68, 0.22);
+                        vec3 color = mix(cyan, royal, wave1);
+                        color = mix(color, gold, vUv.y * 0.28);
+
+                        gl_FragColor = vec4(color, intensity * 0.34);
+                    }
+                `,
+                transparent: true,
+                depthWrite: false,
+                blending: THREE.AdditiveBlending,
+                side: THREE.DoubleSide
+            });
+
+            auroraMesh = new THREE.Mesh(auroraGeo, auroraMat);
+            auroraMesh.position.set(0, 19.5, -46);
+            auroraMesh.rotation.x = 0.12;
+            scene.add(auroraMesh);
+        }
+
+        function createSnowyTerrain() {
+            const groundGeo = new THREE.PlaneGeometry(145, 145, 64, 64);
+            groundGeo.rotateX(-Math.PI / 2);
+
+            const pos = groundGeo.attributes.position;
+            for (let i = 0; i < pos.count; i++) {
+                const x = pos.getX(i);
+                const z = pos.getZ(i);
+                const dist = Math.sqrt(x * x + z * z);
+                const hillFactor = Math.min(1, Math.max(0, (dist - 8.5) / 14));
+                const y = (Math.sin(x * 0.11) * Math.cos(z * 0.11) * 1.45 + Math.sin(x * 0.05 + z * 0.06) * 1.9) * hillFactor;
+                pos.setY(i, y);
+            }
+            groundGeo.computeVertexNormals();
+
+            const groundMat = new THREE.MeshStandardMaterial({
+                color: 0xdbeafe,
+                roughness: 0.72,
+                metalness: 0.08
+            });
+
+            const ground = new THREE.Mesh(groundGeo, groundMat);
+            ground.receiveShadow = true;
+            scene.add(ground);
+        }
+
+        /**
+         * Medallón luminoso ZCEIN incrustado en la nieve alrededor del árbol
+         */
+        function createZceinPlazaMedallion() {
+            const tex = createZceinMedallionTexture();
+            const mat = new THREE.MeshBasicMaterial({
+                map: tex,
+                transparent: true,
+                opacity: 0.78,
+                depthWrite: false
+            });
+            const plane = new THREE.Mesh(new THREE.PlaneGeometry(10.8, 10.8), mat);
+            plane.rotation.x = -Math.PI / 2;
+            plane.position.y = 0.035;
+            scene.add(plane);
+            zceinMedallionRing = plane;
+        }
+
+        function createDistantPines() {
+            const pineMat = new THREE.MeshStandardMaterial({ color: 0x082628, roughness: 0.9 });
+            const snowCapMat = new THREE.MeshStandardMaterial({ color: 0xdbeafe, roughness: 0.78 });
+
+            for (let i = 0; i < 36; i++) {
+                const angle = (i / 36) * Math.PI * 2 + (Math.random() - 0.5) * 0.2;
+                const radius = 17 + Math.random() * 24;
+                const x = Math.cos(angle) * radius;
+                const z = Math.sin(angle) * radius;
+                if (z > 9 && Math.abs(x) < 11) continue;
+
+                const pine = new THREE.Group();
+                const scale = 0.75 + Math.random() * 1.15;
+
+                const c1 = new THREE.Mesh(new THREE.ConeGeometry(1.4, 3.2, 7), pineMat);
+                c1.position.y = 1.6;
+                const c2 = new THREE.Mesh(new THREE.ConeGeometry(1.05, 2.5, 7), pineMat);
+                c2.position.y = 3.2;
+                const cap = new THREE.Mesh(new THREE.ConeGeometry(0.6, 1.2, 7), snowCapMat);
+                cap.position.y = 4.2;
+
+                pine.add(c1, c2, cap);
+                pine.position.set(x, -0.15, z);
+                pine.scale.setScalar(scale);
+                scene.add(pine);
+            }
+        }
+
+        function createChristmasTree() {
+            treeGroup = new THREE.Group();
+            scene.add(treeGroup);
+
+            const trunk = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.45, 0.68, 1.85, 12),
+                new THREE.MeshStandardMaterial({ color: 0x4a2c18, roughness: 0.95 })
+            );
+            trunk.position.y = 0.9;
+            trunk.castShadow = true;
+            treeGroup.add(trunk);
+
+            const layers = [
+                { r: 3.15, h: 2.35, y: 2.2 },
+                { r: 2.62, h: 2.1, y: 3.4 },
+                { r: 2.12, h: 1.9, y: 4.5 },
+                { r: 1.62, h: 1.7, y: 5.5 },
+                { r: 1.15, h: 1.5, y: 6.4 },
+                { r: 0.7, h: 1.22, y: 7.22 }
+            ];
+
+            const foliageMat = new THREE.MeshStandardMaterial({
+                color: 0x0b4b3c,
+                roughness: 0.76,
+                metalness: 0.06,
+                flatShading: true
+            });
+
+            const snowTrimMat = new THREE.MeshStandardMaterial({
+                color: 0xe2f0ff,
+                roughness: 0.62
+            });
+
+            layers.forEach((layer, idx) => {
+                const cone = new THREE.Mesh(new THREE.ConeGeometry(layer.r, layer.h, 14, 1), foliageMat);
+                cone.position.y = layer.y;
+                cone.rotation.y = idx * 0.45;
+                cone.castShadow = true;
+                cone.receiveShadow = true;
+                treeGroup.add(cone);
+
+                const snowCone = new THREE.Mesh(
+                    new THREE.ConeGeometry(layer.r * 0.92, layer.h * 0.25, 14),
+                    snowTrimMat
+                );
+                snowCone.position.y = layer.y + layer.h * 0.36;
+                snowCone.rotation.y = idx * 0.45;
+                treeGroup.add(snowCone);
+            });
+
+            // Esferas en la paleta ZCEIN navideña (dorado, carmesí, azul real, cian hielo)
+            const ornamentColors = [0xbe123c, 0xf5b935, 0x22d3ee, 0x2563eb, 0xf8fafc];
+            const ornamentGeo = new THREE.SphereGeometry(0.165, 16, 16);
+
+            for (let i = 0; i < 60; i++) {
+                const t = i / 60;
+                const y = 1.45 + t * 5.75;
+                const maxR = 2.88 * (1 - t * 0.82);
+                const angle = i * 2.39996;
+                const color = ornamentColors[i % ornamentColors.length];
+
+                const sphere = new THREE.Mesh(
+                    ornamentGeo,
+                    new THREE.MeshStandardMaterial({
+                        color: color,
+                        metalness: 0.78,
+                        roughness: 0.16,
+                        emissive: color,
+                        emissiveIntensity: 0.15
+                    })
+                );
+                sphere.position.set(Math.cos(angle) * maxR, y, Math.sin(angle) * maxR);
+                treeGroup.add(sphere);
+            }
+
+            // Guirnaldas luminosas
+            const lightColors = [0xfde047, 0x22d3ee, 0xf43f5e, 0x60a5fa, 0xffab40];
+            const bulbGeo = new THREE.SphereGeometry(0.078, 10, 10);
+            const totalBulbs = 90;
+
+            for (let i = 0; i < totalBulbs; i++) {
+                const t = i / totalBulbs;
+                const y = 1.35 + t * 6.0;
+                const r = 3.08 * (1 - t * 0.84);
+                const angle = t * Math.PI * 12;
+                const col = lightColors[i % lightColors.length];
+
+                const bulb = new THREE.Mesh(bulbGeo, new THREE.MeshBasicMaterial({ color: col }));
+                bulb.position.set(Math.cos(angle) * r, y, Math.sin(angle) * r);
+                treeGroup.add(bulb);
+
+                garlandLights.push({
+                    mesh: bulb,
+                    baseColor: new THREE.Color(col),
+                    phase: i * 0.45,
+                    speed: 2.2 + (i % 3) * 0.7
+                });
+            }
+
+            // Estrella dorada 3D con halo
+            const starShape = new THREE.Shape();
+            const spikes = 5, outerR = 0.6, innerR = 0.25;
+            for (let i = 0; i < spikes * 2; i++) {
+                const r = i % 2 === 0 ? outerR : innerR;
+                const a = (i / (spikes * 2)) * Math.PI * 2 + Math.PI / 2;
+                if (i === 0) starShape.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+                else starShape.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+            }
+            starShape.closePath();
+
+            const starGeo = new THREE.ExtrudeGeometry(starShape, {
+                depth: 0.16,
+                bevelEnabled: true,
+                bevelThickness: 0.05,
+                bevelSize: 0.04,
+                bevelSegments: 2
+            });
+            starGeo.center();
+
+            starMesh = new THREE.Mesh(
+                starGeo,
+                new THREE.MeshStandardMaterial({
+                    color: 0xffe066,
+                    emissive: 0xffb703,
+                    emissiveIntensity: 1.25,
+                    metalness: 0.85,
+                    roughness: 0.12
+                })
+            );
+            starMesh.position.set(0, 8.18, 0);
+            treeGroup.add(starMesh);
+
+            starGlow = new THREE.Sprite(new THREE.SpriteMaterial({
+                map: createSoftParticleTexture('rgba(255, 248, 196, 0.96)', 'rgba(245, 185, 53, 0.34)'),
+                transparent: true,
+                blending: THREE.AdditiveBlending,
+                depthWrite: false
+            }));
+            starGlow.position.set(0, 8.18, 0);
+            starGlow.scale.set(2.9, 2.9, 1);
+            treeGroup.add(starGlow);
+
+            const starLight = new THREE.PointLight(0xffd54f, 1.9, 13);
+            starLight.position.set(0, 8.2, 0);
+            treeGroup.add(starLight);
+        }
+
+        /**
+         * Regalos decorados con papel ornamental inspirado en patrones-12.png
+         */
+        function createGifts() {
+            const giftSpecs = [
+                { x: 1.65, z: 1.45, w: 0.88, h: 0.72, d: 0.88, base: '#881337', acc: '#f5b935', sw: '#fda4af', ribbon: 0xfacc15, rot: 0.3 },
+                { x: -1.55, z: 1.55, w: 0.96, h: 0.62, d: 0.78, base: '#1e3a8a', acc: '#60a5fa', sw: '#f5b935', ribbon: 0xf8fafc, rot: -0.4 },
+                { x: 0.25, z: 2.15, w: 0.72, h: 0.86, d: 0.72, base: '#0f3d3e', acc: '#22d3ee', sw: '#fde047', ribbon: 0xe11d48, rot: 0.15 },
+                { x: -2.15, z: -0.55, w: 0.92, h: 0.76, d: 0.92, base: '#312e81', acc: '#eab308', sw: '#93c5fd', ribbon: 0xfde047, rot: 0.6 },
+                { x: 2.05, z: -0.82, w: 0.82, h: 0.66, d: 0.82, base: '#9a3412', acc: '#fde047', sw: '#f97316', ribbon: 0xffffff, rot: -0.25 },
+                { x: -0.65, z: -1.95, w: 1.0, h: 0.72, d: 0.82, base: '#1e293b', acc: '#38bdf8', sw: '#f5b935', ribbon: 0xf5b935, rot: 0.8 }
+            ];
+
+            giftSpecs.forEach(g => {
+                const group = new THREE.Group();
+                const tex = createFiligreeGiftTexture(g.base, g.acc, g.sw);
+                const boxMat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.42, metalness: 0.18 });
+                const ribbonMat = new THREE.MeshStandardMaterial({ color: g.ribbon, roughness: 0.26, metalness: 0.55 });
+
+                const box = new THREE.Mesh(new THREE.BoxGeometry(g.w, g.h, g.d), boxMat);
+                box.castShadow = true;
+                box.receiveShadow = true;
+                group.add(box);
+
+                const r1 = new THREE.Mesh(new THREE.BoxGeometry(g.w + 0.04, g.h + 0.03, 0.14), ribbonMat);
+                const r2 = new THREE.Mesh(new THREE.BoxGeometry(0.14, g.h + 0.03, g.d + 0.04), ribbonMat);
+                group.add(r1, r2);
+
+                const bow = new THREE.Mesh(new THREE.TorusKnotGeometry(0.12, 0.035, 24, 6), ribbonMat);
+                bow.position.y = g.h / 2 + 0.08;
+                bow.scale.set(1.2, 0.7, 1.2);
+                group.add(bow);
+
+                group.position.set(g.x, g.h / 2, g.z);
+                group.rotation.y = g.rot;
+                scene.add(group);
+            });
+        }
+
+        /**
+         * =====================================================================
+         * 5. MUÑECOS DE NIEVE 3D QUE DESEAN ¡FELIZ NAVIDAD! (INTERACTIVOS)
+         * =====================================================================
+         */
+        function createSnowman(options) {
+            const group = new THREE.Group();
+
+            const snowMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.65, metalness: 0.05 });
+            const coalMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.8 });
+            const carrotMat = new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.5 });
+            const woodMat = new THREE.MeshStandardMaterial({ color: 0x5c3a21, roughness: 0.9 });
+            const scarfMat = new THREE.MeshStandardMaterial({ color: options.scarfColor, roughness: 0.55 });
+            const goldMat = new THREE.MeshStandardMaterial({ color: 0xf5b935, metalness: 0.78, roughness: 0.2 });
+            const hatMat = new THREE.MeshStandardMaterial({ color: options.hatColor, roughness: 0.5 });
+
+            // Base, torso y cabeza
+            const bottom = new THREE.Mesh(new THREE.SphereGeometry(0.68, 22, 22), snowMat);
+            bottom.scale.set(1, 0.9, 1);
+            bottom.position.y = 0.58;
+            bottom.castShadow = true;
+            bottom.receiveShadow = true;
+            group.add(bottom);
+
+            const middle = new THREE.Mesh(new THREE.SphereGeometry(0.49, 20, 20), snowMat);
+            middle.position.y = 1.44;
+            middle.castShadow = true;
+            group.add(middle);
+
+            const head = new THREE.Mesh(new THREE.SphereGeometry(0.35, 20, 20), snowMat);
+            head.position.y = 2.12;
+            head.castShadow = true;
+            group.add(head);
+
+            // Botones de carbón
+            [1.62, 1.42, 1.22].forEach(by => {
+                const btn = new THREE.Mesh(new THREE.SphereGeometry(0.052, 10, 10), coalMat);
+                btn.position.set(0, by, 0.47);
+                group.add(btn);
+            });
+
+            // Ojos y sonrisa
+            [-0.12, 0.12].forEach(ex => {
+                const eye = new THREE.Mesh(new THREE.SphereGeometry(0.042, 10, 10), coalMat);
+                eye.position.set(ex, 2.2, 0.31);
+                group.add(eye);
+            });
+
+            for (let i = -2; i <= 2; i++) {
+                const dot = new THREE.Mesh(new THREE.SphereGeometry(0.024, 8, 8), coalMat);
+                dot.position.set(i * 0.055, 2.0 + Math.abs(i) * 0.018, 0.33 - Math.abs(i) * 0.015);
+                group.add(dot);
+            }
+
+            // Nariz de zanahoria
+            const nose = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.34, 10), carrotMat);
+            nose.rotation.x = Math.PI / 2;
+            nose.position.set(0, 2.12, 0.45);
+            group.add(nose);
+
+            // Bufanda envolvente + cola colgante
+            const scarfRing = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.085, 10, 24), scarfMat);
+            scarfRing.rotation.x = Math.PI / 2;
+            scarfRing.position.y = 1.82;
+            group.add(scarfRing);
+
+            const scarfTail = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.48, 0.06), scarfMat);
+            scarfTail.position.set(0.22, 1.56, 0.35);
+            scarfTail.rotation.z = 0.24;
+            group.add(scarfTail);
+
+            const scarfTrim = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.06, 0.07), goldMat);
+            scarfTrim.position.set(0.27, 1.35, 0.35);
+            scarfTrim.rotation.z = 0.24;
+            group.add(scarfTrim);
+
+            // Sombrero (copa elegante con cinta dorada o gorro navideño)
+            if (options.hatStyle === 'tophat') {
+                const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.05, 18), hatMat);
+                brim.position.y = 2.43;
+                const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.28, 0.46, 18), hatMat);
+                crown.position.y = 2.66;
+                const band = new THREE.Mesh(new THREE.CylinderGeometry(0.285, 0.285, 0.08, 18), goldMat);
+                band.position.y = 2.5;
+                group.add(brim, crown, band);
+            } else {
+                const brim = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.07, 10, 20), snowMat);
+                brim.rotation.x = Math.PI / 2;
+                brim.position.y = 2.38;
+                const cone = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.65, 16), hatMat);
+                cone.position.set(-0.06, 2.7, 0);
+                cone.rotation.z = 0.22;
+                const pom = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 10), goldMat);
+                pom.position.set(-0.14, 3.01, 0);
+                group.add(brim, cone, pom);
+            }
+
+            // Brazos de madera articulados (para saludar)
+            const leftArmPivot = new THREE.Group();
+            leftArmPivot.position.set(-0.44, 1.56, 0);
+            const lStick = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.04, 0.8, 8), woodMat);
+            lStick.position.set(-0.34, 0.16, 0);
+            lStick.rotation.z = 1.1;
+            const lTwig = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.022, 0.25, 6), woodMat);
+            lTwig.position.set(-0.56, 0.34, 0);
+            lTwig.rotation.z = 0.45;
+            leftArmPivot.add(lStick, lTwig);
+            group.add(leftArmPivot);
+
+            const rightArmPivot = new THREE.Group();
+            rightArmPivot.position.set(0.44, 1.56, 0);
+            const rStick = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.04, 0.8, 8), woodMat);
+            rStick.position.set(0.34, 0.22, 0);
+            rStick.rotation.z = -1.0;
+            const rTwig = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.022, 0.26, 6), woodMat);
+            rTwig.position.set(0.56, 0.42, 0);
+            rTwig.rotation.z = -0.35;
+            rightArmPivot.add(rStick, rTwig);
+            group.add(rightArmPivot);
+
+            // Burbuja flotante de saludo navideño (Sprite siempre legible hacia la cámara)
+            const greetingTex = createSnowmanGreetingTexture(options.greeting, options.subGreeting);
+            const greetingSprite = new THREE.Sprite(new THREE.SpriteMaterial({
+                map: greetingTex,
+                transparent: true,
+                depthWrite: false
+            }));
+            greetingSprite.position.set(0, 3.72, 0);
+            greetingSprite.scale.set(2.9, 1.02, 1);
+            group.add(greetingSprite);
+
+            group.position.set(options.x, 0, options.z);
+            group.rotation.y = options.rotY;
+            group.scale.setScalar(options.scale || 1);
+            scene.add(group);
+
+            const snowmanObj = {
+                group,
+                leftArmPivot,
+                rightArmPivot,
+                greetingSprite,
+                baseY: 0,
+                phase: options.phase || 0,
+                hopTime: 0,
+                greeting: options.greeting
+            };
+            snowmenList.push(snowmanObj);
+
+            // Registrar mallas clickeables
+            [bottom, middle, head].forEach(mesh => {
+                mesh.userData.snowmanRef = snowmanObj;
+                interactiveSnowmen.push(mesh);
+            });
+        }
+
+        function createSnowmenSquad() {
+            createSnowman({
+                x: -4.2,
+                z: 3.1,
+                rotY: 0.48,
+                scale: 1.02,
+                scarfColor: 0xbe123c,
+                hatColor: 0x0f172a,
+                hatStyle: 'tophat',
+                greeting: '¡Feliz Navidad!',
+                subGreeting: 'Te saluda la familia ZCEIN',
+                phase: 0.2
+            });
+
+            createSnowman({
+                x: 4.3,
+                z: 2.6,
+                rotY: -0.52,
+                scale: 0.96,
+                scarfColor: 0x2563eb,
+                hatColor: 0x9f1239,
+                hatStyle: 'santa',
+                greeting: '¡Paz y Alegría!',
+                subGreeting: 'ZCEIN · Felices Fiestas',
+                phase: 2.1
+            });
+
+            createSnowman({
+                x: -3.2,
+                z: -3.9,
+                rotY: 2.4,
+                scale: 0.9,
+                scarfColor: 0x0891b2,
+                hatColor: 0x1e293b,
+                hatStyle: 'tophat',
+                greeting: '¡Felices Fiestas!',
+                subGreeting: 'Que brille tu camino',
+                phase: 4.0
+            });
+        }
+
+        /**
+         * Faroles navideños cálidos estilo vintage
+         */
+        function createFestiveLamps() {
+            const poleMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.72, roughness: 0.35 });
+            const goldMat = new THREE.MeshStandardMaterial({ color: 0xf5b935, metalness: 0.82, roughness: 0.22 });
+            const glassMat = new THREE.MeshBasicMaterial({ color: 0xfff3c4 });
+
+            const positions = [
+                { x: -6.4, z: -0.6 },
+                { x: 6.4, z: -0.8 }
+            ];
+
+            positions.forEach(p => {
+                const lamp = new THREE.Group();
+
+                const base = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.32, 0.45, 10), poleMat);
+                base.position.y = 0.22;
+                const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.11, 4.1, 10), poleMat);
+                pole.position.y = 2.25;
+                const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.14, 0.18, 8), goldMat);
+                collar.position.y = 4.25;
+                const lantern = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.18, 0.56, 6), glassMat);
+                lantern.position.y = 4.6;
+                const cap = new THREE.Mesh(new THREE.ConeGeometry(0.36, 0.34, 6), poleMat);
+                cap.position.y = 5.04;
+                const finial = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 10), goldMat);
+                finial.position.y = 5.25;
+
+                const glow = new THREE.Sprite(new THREE.SpriteMaterial({
+                    map: createSoftParticleTexture('rgba(255, 244, 200, 0.9)', 'rgba(245, 185, 53, 0.25)'),
+                    transparent: true,
+                    blending: THREE.AdditiveBlending,
+                    depthWrite: false
+                }));
+                glow.position.y = 4.6;
+                glow.scale.set(2.3, 2.3, 1);
+
+                const light = new THREE.PointLight(0xffcf70, 1.3, 12, 1.7);
+                light.position.y = 4.55;
+
+                lamp.add(base, pole, collar, lantern, cap, finial, glow, light);
+                lamp.position.set(p.x, 0, p.z);
+                scene.add(lamp);
+            });
+        }
+
+        /**
+         * Bastones de caramelo 3D alrededor de la escena
+         */
+        function createCandyCanes() {
+            const curve = new THREE.CatmullRomCurve3([
+                new THREE.Vector3(0, 0, 0),
+                new THREE.Vector3(0, 1.15, 0),
+                new THREE.Vector3(0.08, 1.42, 0),
+                new THREE.Vector3(0.28, 1.48, 0),
+                new THREE.Vector3(0.42, 1.32, 0),
+                new THREE.Vector3(0.44, 1.12, 0)
+            ]);
+            const caneGeo = new THREE.TubeGeometry(curve, 24, 0.075, 10, false);
+            const caneMat = new THREE.MeshStandardMaterial({
+                map: createCandyCaneTexture(),
+                roughness: 0.3,
+                metalness: 0.1
+            });
+
+            const placements = [
+                { x: -2.9, z: 3.7, ry: 0.5, rz: 0.08 },
+                { x: 2.95, z: 3.4, ry: -0.7, rz: -0.07 },
+                { x: 3.8, z: -2.5, ry: 2.1, rz: 0.06 },
+                { x: -4.9, z: 0.7, ry: 1.2, rz: -0.08 }
+            ];
+
+            placements.forEach(p => {
+                const cane = new THREE.Mesh(caneGeo, caneMat);
+                cane.position.set(p.x, 0, p.z);
+                cane.rotation.set(0, p.ry, p.rz);
+                cane.castShadow = true;
+                scene.add(cane);
+            });
+        }
+
+        /**
+         * Nieve 3D con textura real de copos cristalinos
+         */
+        function createSnowfall() {
+            const count = 950;
+            const geo = new THREE.BufferGeometry();
+            snowPositions = new Float32Array(count * 3);
+            snowVelocities = new Float32Array(count * 3);
+
+            for (let i = 0; i < count; i++) {
+                snowPositions[i * 3] = (Math.random() - 0.5) * 58;
+                snowPositions[i * 3 + 1] = Math.random() * 27;
+                snowPositions[i * 3 + 2] = (Math.random() - 0.5) * 58;
+
+                snowVelocities[i * 3] = (Math.random() - 0.5) * 0.4;
+                snowVelocities[i * 3 + 1] = 0.55 + Math.random() * 1.1;
+                snowVelocities[i * 3 + 2] = Math.random() * Math.PI * 2;
+            }
+
+            geo.setAttribute('position', new THREE.BufferAttribute(snowPositions, 3));
+
+            const mat = new THREE.PointsMaterial({
+                color: 0xffffff,
+                size: 0.38,
+                map: createSnowflakeTexture(),
+                transparent: true,
+                opacity: 0.88,
+                depthWrite: false,
+                blending: THREE.AdditiveBlending
+            });
+
+            snowSystem = new THREE.Points(geo, mat);
+            scene.add(snowSystem);
+        }
+
+        /**
+         * Trineo de Papá Noel y renos en 3D
+         */
+        function createSleighAndReindeer() {
+            sleighGroup = new THREE.Group();
+            sleighGroup.visible = false;
+            scene.add(sleighGroup);
+
+            const redMat = new THREE.MeshStandardMaterial({ color: 0xbe123c, roughness: 0.32, metalness: 0.25 });
+            const goldMat = new THREE.MeshStandardMaterial({ color: 0xf5b935, roughness: 0.24, metalness: 0.82, emissive: 0xb45309, emissiveIntensity: 0.35 });
+            const brownMat = new THREE.MeshStandardMaterial({ color: 0x7c4a2d, roughness: 0.8 });
+            const whiteMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.7 });
+
+            const body = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.55, 0.85), redMat);
+            body.position.set(0, 0.35, 0);
+            sleighGroup.add(body);
+
+            const back = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.7, 0.85), redMat);
+            back.position.set(-0.68, 0.68, 0);
+            back.rotation.z = 0.2;
+            sleighGroup.add(back);
+
+            [-0.42, 0.42].forEach(z => {
+                const runner = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.07, 0.08), goldMat);
+                runner.position.set(0.1, 0, z);
+                sleighGroup.add(runner);
+            });
+
+            const santaBody = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.3, 0.55, 10), redMat);
+            santaBody.position.set(-0.2, 0.82, 0);
+            const santaHead = new THREE.Mesh(new THREE.SphereGeometry(0.17, 12, 12), new THREE.MeshStandardMaterial({ color: 0xffd1b3 }));
+            santaHead.position.set(-0.2, 1.2, 0);
+            const beard = new THREE.Mesh(new THREE.SphereGeometry(0.12, 10, 10), whiteMat);
+            beard.position.set(-0.08, 1.12, 0);
+            const hat = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.34, 10), redMat);
+            hat.position.set(-0.24, 1.44, 0);
+            hat.rotation.z = 0.25;
+            const sack = new THREE.Mesh(new THREE.SphereGeometry(0.34, 12, 12), new THREE.MeshStandardMaterial({ color: 0x854d0e, roughness: 0.9 }));
+            sack.position.set(-0.55, 0.85, 0);
+            sack.scale.set(1, 1.15, 0.95);
+            sleighGroup.add(santaBody, santaHead, beard, hat, sack);
+
+            const sleighLight = new THREE.PointLight(0xffd54f, 2.2, 11);
+            sleighLight.position.set(0.5, 1.2, 0);
+            sleighGroup.add(sleighLight);
+
+            const reindeerOffsets = [
+                { x: 2.0, z: -0.42, isRudolph: false },
+                { x: 2.0, z: 0.42, isRudolph: false },
+                { x: 3.6, z: -0.42, isRudolph: true },
+                { x: 3.6, z: 0.42, isRudolph: false }
+            ];
+
+            reindeerOffsets.forEach((off, idx) => {
+                const deer = new THREE.Group();
+                deer.position.set(off.x, 0.45, off.z);
+
+                const torso = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.32, 0.26), brownMat);
+                const neck = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.35, 0.18), brownMat);
+                neck.position.set(0.32, 0.24, 0);
+                neck.rotation.z = -0.35;
+                const head = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.18, 0.18), brownMat);
+                head.position.set(0.46, 0.42, 0);
+                deer.add(torso, neck, head);
+
+                [-0.08, 0.08].forEach(az => {
+                    const antler = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.02, 0.26, 6), goldMat);
+                    antler.position.set(0.42, 0.58, az);
+                    antler.rotation.z = 0.25;
+                    deer.add(antler);
+                });
+
+                if (off.isRudolph) {
+                    const nose = new THREE.Mesh(
+                        new THREE.SphereGeometry(0.065, 10, 10),
+                        new THREE.MeshBasicMaterial({ color: 0xff1744 })
+                    );
+                    nose.position.set(0.62, 0.42, 0);
+                    deer.add(nose);
+
+                    const noseGlow = new THREE.Sprite(new THREE.SpriteMaterial({
+                        map: createSoftParticleTexture('rgba(255, 50, 50, 1)', 'rgba(255, 0, 0, 0.25)'),
+                        transparent: true,
+                        blending: THREE.AdditiveBlending,
+                        depthWrite: false
+                    }));
+                    noseGlow.position.set(0.64, 0.42, 0);
+                    noseGlow.scale.set(0.65, 0.65, 1);
+                    deer.add(noseGlow);
+                }
+
+                const legGeo = new THREE.BoxGeometry(0.08, 0.36, 0.08);
+                [
+                    { x: 0.26, z: -0.09, phase: 0 },
+                    { x: 0.26, z: 0.09, phase: 0.6 },
+                    { x: -0.26, z: -0.09, phase: Math.PI },
+                    { x: -0.26, z: 0.09, phase: Math.PI + 0.6 }
+                ].forEach(lc => {
+                    const leg = new THREE.Mesh(legGeo, brownMat);
+                    leg.position.set(lc.x, -0.24, lc.z);
+                    deer.add(leg);
+                    reindeerLegs.push({ mesh: leg, phase: lc.phase + idx * 0.8 });
+                });
+
+                sleighGroup.add(deer);
+            });
+
+            [-0.42, 0.42].forEach(z => {
+                const rein = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 3.6, 6), goldMat);
+                rein.rotation.z = Math.PI / 2;
+                rein.position.set(2.0, 0.58, z);
+                sleighGroup.add(rein);
+            });
+
+            sleighGroup.scale.setScalar(0.84);
+        }
+
+        function createMagicTrail() {
+            const geo = new THREE.BufferGeometry();
+            trailPositions = new Float32Array(MAX_TRAIL_PARTICLES * 3);
+            trailAlphas = new Float32Array(MAX_TRAIL_PARTICLES);
+
+            for (let i = 0; i < MAX_TRAIL_PARTICLES; i++) {
+                trailPositions[i * 3 + 1] = -100;
+                trailAlphas[i] = 0;
+            }
+            geo.setAttribute('position', new THREE.BufferAttribute(trailPositions, 3));
+
+            const mat = new THREE.PointsMaterial({
+                color: 0xfde047,
+                size: 0.64,
+                map: createSoftParticleTexture('rgba(255, 252, 220, 1)', 'rgba(245, 185, 53, 0.45)'),
+                transparent: true,
+                opacity: 0.92,
+                depthWrite: false,
+                blending: THREE.AdditiveBlending
+            });
+
+            magicTrailParticles = new THREE.Points(geo, mat);
+            scene.add(magicTrailParticles);
+        }
+
+        /**
+         * Fuegos artificiales / explosión de destellos 3D (para muñecos y "Finalizar lectura")
+         */
+        function spawnSparkleBurst(origin, count, colorHex) {
+            const geo = new THREE.BufferGeometry();
+            const positions = new Float32Array(count * 3);
+            const velocities = [];
+
+            for (let i = 0; i < count; i++) {
+                positions[i * 3] = origin.x;
+                positions[i * 3 + 1] = origin.y;
+                positions[i * 3 + 2] = origin.z;
+
+                const theta = Math.random() * Math.PI * 2;
+                const phi = Math.acos(2 * Math.random() - 1);
+                const speed = 1.8 + Math.random() * 4.2;
+                velocities.push(new THREE.Vector3(
+                    Math.sin(phi) * Math.cos(theta) * speed,
+                    Math.cos(phi) * speed + 1.4,
+                    Math.sin(phi) * Math.sin(theta) * speed
+                ));
+            }
+
+            geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+            const mat = new THREE.PointsMaterial({
+                color: colorHex,
+                size: 0.55,
+                map: createSoftParticleTexture('rgba(255,255,255,1)', 'rgba(255,220,120,0.4)'),
+                transparent: true,
+                opacity: 1,
+                depthWrite: false,
+                blending: THREE.AdditiveBlending
+            });
+
+            const points = new THREE.Points(geo, mat);
+            scene.add(points);
+            fireworksParticles.push({ points, velocities, life: 1.0 });
+        }
+
+        function triggerNewYearFireworks() {
+            const bursts = [
+                { pos: new THREE.Vector3(-5, 11.5, -4), col: 0xfde047, delay: 0 },
+                { pos: new THREE.Vector3(5, 12.2, -3), col: 0x22d3ee, delay: 280 },
+                { pos: new THREE.Vector3(0, 13.5, -5), col: 0xf43f5e, delay: 560 },
+                { pos: new THREE.Vector3(-3, 10.5, 2), col: 0xf5b935, delay: 880 },
+                { pos: new THREE.Vector3(3.5, 11.2, 2), col: 0x60a5fa, delay: 1180 }
+            ];
+            bursts.forEach(b => {
+                setTimeout(() => spawnSparkleBurst(b.pos, 75, b.col), b.delay);
+            });
+        }
+
+        function onCanvasClick(event) {
+            const rect = renderer.domElement.getBoundingClientRect();
+            pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+            pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+
+            raycaster.setFromCamera(pointer, camera);
+            const hits = raycaster.intersectObjects(interactiveSnowmen, false);
+            if (hits.length > 0) {
+                const sm = hits[0].object.userData.snowmanRef;
+                if (sm) {
+                    sm.hopTime = 0.85;
+                    const burstPos = sm.group.position.clone().add(new THREE.Vector3(0, 2.2, 0));
+                    spawnSparkleBurst(burstPos, 35, 0x22d3ee);
+                    spawnSparkleBurst(burstPos, 25, 0xfde047);
+                    showToast(sm.greeting + ' — ZCEIN');
+                }
+            }
+        }
+
+        function triggerSleighFlight() {
+            sleighActive = true;
+            sleighProgress = 0;
+            sleighGroup.visible = true;
+        }
+
+        function getSleighPosition(t) {
+            const x = -22 + t * 44;
+            const y = 10.7 + Math.sin(t * Math.PI) * 2.4 + Math.sin(t * Math.PI * 3) * 0.35;
+            const z = -6 + Math.sin(t * Math.PI) * 7.5;
+            return new THREE.Vector3(x, y, z);
+        }
+
+        /**
+         * =====================================================================
+         * 6. BUCLE PRINCIPAL DE ANIMACIÓN 3D
+         * =====================================================================
+         */
+        function animate() {
+            requestAnimationFrame(animate);
+
+            const delta = Math.min(clock.getDelta(), 0.05);
+            const elapsed = clock.getElapsedTime();
+
+            if (auroraMesh) {
+                auroraMesh.material.uniforms.uTime.value = elapsed;
+            }
+
+            if (zceinMedallionRing) {
+                zceinMedallionRing.rotation.z = elapsed * 0.04;
+            }
+
+            if (starMesh) {
+                starMesh.rotation.y = elapsed * 1.1;
+                const pulse = 2.65 + Math.sin(elapsed * 3.2) * 0.42;
+                starGlow.scale.set(pulse, pulse, 1);
+            }
+
+            for (let i = 0; i < garlandLights.length; i++) {
+                const gl = garlandLights[i];
+                const intensity = 0.45 + 0.55 * (Math.sin(elapsed * gl.speed + gl.phase) * 0.5 + 0.5);
+                gl.mesh.material.color.copy(gl.baseColor).multiplyScalar(intensity * 1.35);
+            }
+
+            // Animación de los muñecos de nieve (saludo con brazos, flotación de letrero y salto interactivo)
+            for (let i = 0; i < snowmenList.length; i++) {
+                const sm = snowmenList[i];
+                sm.rightArmPivot.rotation.z = Math.sin(elapsed * 3.2 + sm.phase) * 0.28;
+                sm.leftArmPivot.rotation.z = Math.sin(elapsed * 2.4 + sm.phase + 1.2) * 0.14;
+                sm.greetingSprite.position.y = 3.72 + Math.sin(elapsed * 2.2 + sm.phase) * 0.09;
+
+                if (sm.hopTime > 0) {
+                    sm.hopTime = Math.max(0, sm.hopTime - delta);
+                    const progress = 1 - sm.hopTime / 0.85;
+                    sm.group.position.y = Math.sin(progress * Math.PI) * 0.85;
+                    sm.group.rotation.y += delta * 4.2;
+                } else {
+                    sm.group.position.y = 0;
+                }
+            }
+
+            // Nieve cristalina cayendo
+            if (snowSystem) {
+                const pos = snowSystem.geometry.attributes.position.array;
+                for (let i = 0; i < pos.length / 3; i++) {
+                    pos[i * 3 + 1] -= snowVelocities[i * 3 + 1] * delta;
+                    pos[i * 3] += Math.sin(elapsed * 0.9 + snowVelocities[i * 3 + 2]) * 0.36 * delta;
+                    if (pos[i * 3 + 1] < 0) {
+                        pos[i * 3 + 1] = 26;
+                        pos[i * 3] = (Math.random() - 0.5) * 58;
+                        pos[i * 3 + 2] = (Math.random() - 0.5) * 58;
+                    }
+                }
+                snowSystem.geometry.attributes.position.needsUpdate = true;
+            }
+
+            // Trineo de Papá Noel
+            if (sleighActive) {
+                sleighProgress += delta / SLEIGH_DURATION;
+                if (sleighProgress >= 1) {
+                    sleighActive = false;
+                    sleighGroup.visible = false;
+                    lastSleighEndTime = elapsed;
+
+                    if (!letterAutoShown) {
+                        letterAutoShown = true;
+                        setTimeout(() => openLetter(), 550);
+                    }
+                } else {
+                    const currentPos = getSleighPosition(sleighProgress);
+                    const nextPos = getSleighPosition(Math.min(1, sleighProgress + 0.01));
+                    sleighGroup.position.copy(currentPos);
+
+                    const dir = new THREE.Vector3().subVectors(nextPos, currentPos).normalize();
+                    const angleY = Math.atan2(-dir.z, dir.x);
+                    const angleZ = Math.asin(Math.max(-0.5, Math.min(0.5, dir.y)));
+                    sleighGroup.rotation.set(0, angleY, angleZ);
+
+                    for (let i = 0; i < reindeerLegs.length; i++) {
+                        reindeerLegs[i].mesh.rotation.z = Math.sin(elapsed * 13 + reindeerLegs[i].phase) * 0.55;
+                    }
+
+                    if (!titleRevealed && sleighProgress > 0.34) {
+                        titleRevealed = true;
+                        document.getElementById('epic-title').classList.add('revealed');
+                        document.getElementById('epic-subtitle').classList.add('revealed');
+                    }
+
+                    for (let k = 0; k < 2; k++) {
+                        trailPositions[trailIndex * 3] = currentPos.x + (Math.random() - 0.5) * 0.8;
+                        trailPositions[trailIndex * 3 + 1] = currentPos.y + (Math.random() - 0.5) * 0.6;
+                        trailPositions[trailIndex * 3 + 2] = currentPos.z + (Math.random() - 0.5) * 0.8;
+                        trailAlphas[trailIndex] = 1.0;
+                        trailIndex = (trailIndex + 1) % MAX_TRAIL_PARTICLES;
+                    }
+                }
+            } else if (lastSleighEndTime > 0 && elapsed - lastSleighEndTime > SLEIGH_INTERVAL) {
+                triggerSleighFlight();
+            }
+
+            if (magicTrailParticles) {
+                for (let i = 0; i < MAX_TRAIL_PARTICLES; i++) {
+                    if (trailAlphas[i] > 0) {
+                        trailAlphas[i] -= delta * 0.55;
+                        trailPositions[i * 3 + 1] -= delta * 0.45;
+                        if (trailAlphas[i] <= 0) trailPositions[i * 3 + 1] = -100;
+                    }
+                }
+                magicTrailParticles.geometry.attributes.position.needsUpdate = true;
+            }
+
+            // Actualizar partículas de fuegos artificiales
+            for (let i = fireworksParticles.length - 1; i >= 0; i--) {
+                const fw = fireworksParticles[i];
+                fw.life -= delta * 0.55;
+                if (fw.life <= 0) {
+                    scene.remove(fw.points);
+                    fw.points.geometry.dispose();
+                    fw.points.material.dispose();
+                    fireworksParticles.splice(i, 1);
+                } else {
+                    const arr = fw.points.geometry.attributes.position.array;
+                    for (let j = 0; j < fw.velocities.length; j++) {
+                        fw.velocities[j].y -= delta * 2.4;
+                        arr[j * 3] += fw.velocities[j].x * delta;
+                        arr[j * 3 + 1] += fw.velocities[j].y * delta;
+                        arr[j * 3 + 2] += fw.velocities[j].z * delta;
+                    }
+                    fw.points.geometry.attributes.position.needsUpdate = true;
+                    fw.points.material.opacity = Math.max(0, fw.life);
+                }
+            }
+
+            controls.update();
+            renderer.render(scene, camera);
+        }
+
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+
+        /**
+         * =====================================================================
+         * 7. GESTIÓN DE CARTA EDITABLE, BRANDING Y BOTÓN "FINALIZAR LECTURA"
+         * =====================================================================
+         */
+        const STORAGE_LETTER_KEY = 'zcein_christmas_letter_v1';
+        const STORAGE_YT_KEY = 'zcein_christmas_yt_v1';
+
+        let currentLetterData = { ...CONFIG_ZCEIN.letter };
+
+        function applyCustomBrandAssets() {
+            document.getElementById('epic-title').textContent = CONFIG_ZCEIN.epicTitle;
+            document.getElementById('epic-subtitle').textContent = CONFIG_ZCEIN.epicSubtitle;
+            document.getElementById('finale-message-text').textContent = CONFIG_ZCEIN.finaleMessage;
+
+            document.querySelectorAll('.flake-icon').forEach((icon) => {
+                icon.outerHTML = `<svg class="flake-icon ${icon.classList.contains('w-5') ? 'w-5 h-5' : 'w-4 h-4'} text-amber-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l5 6h-3l4 5h-4l5 6H5l5-6H6l4-5H7l5-6zM12 20v2"/></svg>`;
+            });
+
+            // Si el usuario configuró su imagen local de logo en VS Code
+            if (CONFIG_ZCEIN.customLogoImage) {
+                const slot = document.getElementById('brand-logo-slot');
+                slot.innerHTML = `<img src="${CONFIG_ZCEIN.customLogoImage}" alt="${CONFIG_ZCEIN.brandName}" class="w-full h-full object-cover" />`;
+            }
+
+            // Si el usuario configuró su imagen local de patrón en VS Code
+            if (CONFIG_ZCEIN.customPatternImage) {
+                document.documentElement.style.setProperty('--zcein-filigree-svg', `url("${CONFIG_ZCEIN.customPatternImage}")`);
+            }
+        }
+
+        function loadLetterState() {
+            // El modo Escribir ahora envía mensajes de visitas y no modifica la carta original.
+            currentLetterData = { ...CONFIG_ZCEIN.letter };
+            renderLetterDisplay();
+        }
+
+        function renderLetterDisplay() {
+            document.getElementById('letter-title-display').textContent = currentLetterData.title || '¡Feliz Navidad!';
+            document.getElementById('letter-body-display').textContent = currentLetterData.body || '';
+            document.getElementById('letter-signature-display').textContent = currentLetterData.signature || '';
+
+            const linkBox = document.getElementById('letter-link-box');
+            const linkAnchor = document.getElementById('letter-link-anchor');
+            const linkLabel = document.getElementById('letter-link-label');
+
+            if (!linkBox || !linkAnchor || !linkLabel) return;
+            if (currentLetterData.linkUrl && currentLetterData.linkUrl.trim() !== '') {
+                linkBox.classList.remove('hidden');
+                linkAnchor.href = currentLetterData.linkUrl.trim();
+                linkLabel.textContent = currentLetterData.linkLabel || 'Abrir enlace';
+            } else {
+                linkBox.classList.add('hidden');
+            }
+        }
+
+        function toggleEditMode(enableEdit) {
+            const readView = document.getElementById('letter-read-view');
+            const editView = document.getElementById('letter-edit-view');
+            const editBtnText = document.getElementById('edit-btn-text');
+
+            if (enableEdit) {
+                document.getElementById('input-guest-name').value = '';
+                document.getElementById('input-guest-message').value = '';
+                readView.classList.add('hidden');
+                editView.classList.remove('hidden');
+                editBtnText.textContent = 'Ver carta';
+            } else {
+                editView.classList.add('hidden');
+                readView.classList.remove('hidden');
+                editBtnText.textContent = 'Escribir';
+            }
+        }
+
+        function openLetter() {
+            document.getElementById('letter-container').classList.add('visible');
+            document.getElementById('envelope-fab').classList.remove('visible');
+        }
+
+        function closeLetter() {
+            document.getElementById('letter-container').classList.remove('visible');
+            document.getElementById('envelope-fab').classList.add('visible');
+            toggleEditMode(false);
+        }
+
+        function triggerFinishReading() {
+            document.getElementById('letter-container').classList.remove('visible');
+            document.getElementById('envelope-fab').classList.remove('visible');
+            document.getElementById('finale-overlay').classList.add('visible');
+            triggerNewYearFireworks();
+        }
+
+        /**
+         * =====================================================================
+         * 8. REPRODUCTOR DE MÚSICA CON LINK DE YOUTUBE + CAMPANILLAS WEB AUDIO
+         * =====================================================================
+         */
+        function playYoutubeTrack(index) {
+            const track = CONFIG_ZCEIN.localTracks[index];
+            if (!track) return;
+
+            const player = document.getElementById('local-music-player');
+            if (player.src !== new URL(track.src, window.location.href).href) {
+                player.src = track.src;
+            }
+            player.play().catch(() => {
+                document.getElementById('yt-status').textContent = 'El navegador bloqueó el inicio automático. Pulsa reproducir en el reproductor.';
+            });
+            document.getElementById('yt-status').textContent = `Reproduciendo ${track.title}.`;
+            document.getElementById('btn-toggle-mute').textContent = 'Silenciar';
+
+            document.querySelectorAll('.youtube-track-btn').forEach((button) => {
+                const active = Number(button.dataset.trackIndex) === index;
+                button.classList.toggle('bg-amber-500/80', active);
+                button.classList.toggle('text-white', active);
+            });
+        }
+
+        function toggleYoutubeMute() {
+            const button = document.getElementById('btn-toggle-mute');
+            const player = document.getElementById('local-music-player');
+            player.muted = !player.muted;
+            button.textContent = player.muted ? 'Activar sonido' : 'Silenciar';
+        }
+
+        function playBellNote(freq, duration) {
+            if (!audioCtx || !isBellsPlaying) return;
+            const now = audioCtx.currentTime;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, now);
+
+            const osc2 = audioCtx.createOscillator();
+            const gain2 = audioCtx.createGain();
+            osc2.type = 'triangle';
+            osc2.frequency.setValueAtTime(freq * 2, now);
+
+            gain.gain.setValueAtTime(0.001, now);
+            gain.gain.exponentialRampToValueAtTime(0.072, now + 0.03);
+            gain.gain.exponentialRampToValueAtTime(0.0008, now + duration);
+
+            gain2.gain.setValueAtTime(0.001, now);
+            gain2.gain.exponentialRampToValueAtTime(0.02, now + 0.02);
+            gain2.gain.exponentialRampToValueAtTime(0.0005, now + duration * 0.6);
+
+            osc.connect(gain); gain.connect(audioCtx.destination);
+            osc2.connect(gain2); gain2.connect(audioCtx.destination);
+
+            osc.start(now); osc.stop(now + duration);
+            osc2.start(now); osc2.stop(now + duration * 0.6);
+        }
+
+        function toggleBells() {
+            const label = document.getElementById('bells-label');
+            const mainLabel = document.getElementById('music-btn-label');
+
+            if (isBellsPlaying) {
+                isBellsPlaying = false;
+                clearTimeout(bellsTimer);
+                label.textContent = 'Activar';
+                mainLabel.textContent = 'Música YouTube';
+                return;
+            }
+
+            // Pausar el remix si estaba activo
+            if (youtubePlayer && typeof youtubePlayer.pauseVideo === 'function') youtubePlayer.pauseVideo();
+
+            if (!audioCtx) {
+                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                audioCtx = new AudioContextClass();
+            }
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+
+            isBellsPlaying = true;
+            label.textContent = 'Silenciar';
+            mainLabel.textContent = 'Campanillas';
+
+            const melody = [
+                [392.00, 0.75], [440.00, 0.35], [392.00, 0.55], [329.63, 1.1],
+                [392.00, 0.75], [440.00, 0.35], [392.00, 0.55], [329.63, 1.1],
+                [587.33, 0.85], [587.33, 0.5], [493.88, 1.1],
+                [523.25, 0.85], [523.25, 0.5], [392.00, 1.2],
+                [440.00, 0.85], [440.00, 0.5], [523.25, 0.7], [493.88, 0.4], [440.00, 0.55],
+                [392.00, 0.75], [440.00, 0.35], [392.00, 0.55], [329.63, 1.3]
+            ];
+
+            let step = 0;
+            function nextNote() {
+                if (!isBellsPlaying) return;
+                const [freq, dur] = melody[step];
+                playBellNote(freq, dur * 1.4);
+                step = (step + 1) % melody.length;
+                bellsTimer = setTimeout(nextNote, dur * 850);
+            }
+            nextNote();
+        }
+
+        /**
+         * =====================================================================
+         * 9. EVENTOS DE INTERFAZ
+         * =====================================================================
+         */
+        function setupUIEvents() {
+            // Controles de carta
+            document.getElementById('btn-open-letter').addEventListener('click', openLetter);
+            document.getElementById('btn-close-letter').addEventListener('click', closeLetter);
+            document.getElementById('btn-finish-reading').addEventListener('click', triggerFinishReading);
+
+            // Modo edición de carta
+            document.getElementById('btn-edit-letter').addEventListener('click', () => {
+                const isEditing = !document.getElementById('letter-edit-view').classList.contains('hidden');
+                toggleEditMode(!isEditing);
+            });
+
+            document.getElementById('btn-cancel-edit').addEventListener('click', () => toggleEditMode(false));
+
+            document.getElementById('btn-save-letter').addEventListener('click', async () => {
+                const name = document.getElementById('input-guest-name').value.trim();
+                const message = document.getElementById('input-guest-message').value.trim();
+                if (!name || !message) {
+                    showToast('Escribe tu nombre y tu mensaje');
+                    return;
+                }
+                const sendButton = document.getElementById('btn-save-letter');
+                if (sendButton.disabled) return;
+                sendButton.disabled = true;
+                sendButton.textContent = 'Enviando...';
+                const sent = await saveLetterToGoogleSheets({
+                    name,
+                    message,
+                    submittedAt: new Date().toISOString()
+                });
+                if (sent) {
+                    document.getElementById('input-guest-name').value = '';
+                    document.getElementById('input-guest-message').value = '';
+                    toggleEditMode(false);
+                }
+                sendButton.disabled = false;
+                sendButton.textContent = 'Enviar';
+            });
+
+            // Pantalla final ("Ten un próspero año nuevo y siempre adelante.")
+            document.getElementById('btn-finale-explore').addEventListener('click', () => {
+                document.getElementById('finale-overlay').classList.remove('visible');
+                document.getElementById('envelope-fab').classList.add('visible');
+            });
+
+            document.getElementById('btn-finale-reread').addEventListener('click', () => {
+                document.getElementById('finale-overlay').classList.remove('visible');
+                openLetter();
+            });
+
+            // Trineo
+            document.getElementById('btn-replay-sleigh').addEventListener('click', () => {
+                triggerSleighFlight();
+                showToast('El trineo de Navidad está cruzando el cielo');
+            });
+
+            // Panel de Música YouTube
+            const musicPanel = document.getElementById('music-panel');
+            document.getElementById('btn-music-toggle').addEventListener('click', () => {
+                musicPanel.classList.toggle('open');
+            });
+            document.getElementById('btn-close-music-panel').addEventListener('click', () => {
+                musicPanel.classList.remove('open');
+            });
+
+            document.getElementById('btn-toggle-mute').addEventListener('click', toggleYoutubeMute);
+            document.querySelectorAll('.youtube-track-btn').forEach((button) => {
+                button.addEventListener('click', () => playYoutubeTrack(Number(button.dataset.trackIndex)));
+            });
+
+            // Mostrar botón flotante si el usuario desea abrir la carta antes de terminar el primer vuelo
+            setTimeout(() => {
+                if (!letterAutoShown) {
+                    document.getElementById('envelope-fab').classList.add('visible');
+                }
+            }, 3400);
+        }
+
+        // Arranque general
+        window.onload = function () {
+            applyCustomBrandAssets();
+            loadLetterState();
+            setupUIEvents();
+            initScene();
+            animate();
+        };
+    </script>
+</body>
+</html>
